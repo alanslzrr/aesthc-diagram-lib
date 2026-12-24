@@ -161,7 +161,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.13.0",
-    "@heyo-sh/heyo-docs": "3.3.0",
+    "@heyo-sh/heyo-docs": "4.0.2",
     "@playwright/test": "^1.63.0",
     "@tailwindcss/cli": "^4.3.3",
     "@types/node": "^26.2.0",
