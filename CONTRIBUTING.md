@@ -120,7 +120,7 @@ Never move an existing tag or overwrite an npm version.
 |---|---|
 | `src/types.ts`, semantic validation | `schemas/*`, `src/validation/structural.js` — `pnpm schemas:generate` |
 | `examples/specs.ts`, `site/src/lib/code.ts` | JSON/TSX examples and diagram field pages — `pnpm docs:generate` |
-| `scripts/generate-docs.ts` (README/getting-started templates), `package.json` (`diagramRelease`) | README, getting-started and quick-start metadata — `pnpm docs:generate` |
+| `scripts/docs/readme.template.md`, `examples/minimal.tsx`, `scripts/generate-docs.ts` (getting-started template), `package.json` (`diagramRelease`) | README, getting-started and quick-start metadata — `pnpm docs:generate` |
 | `docs/api/index.md` | Export inventory — `pnpm docs:generate`; checked against TypeScript exports |
 | `src/*` | Tracked `dist/*` — `pnpm build` (include chunk additions/removals) |
 | Live docs Markdown, docs renderer and styles | Static docs — `pnpm site:build` |
