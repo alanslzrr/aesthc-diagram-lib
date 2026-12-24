@@ -176,12 +176,12 @@
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "tailwindcss": "^4.3.3",
-    "ts-json-schema-generator": "^2.9.0",
+    "ts-json-schema-generator": "^2.10.0",
     "tsup": "^8.5.1",
     "tsx": "^4.23.13",
     "typescript": "^5.7.0",
-    "typescript-eslint": "^8.70.0",
-    "vitest": "^4.1.11"
+    "typescript-eslint": "^8.77.0",
+    "vitest": "^4.1.12"
   },
   "author": "Alan Salazar",
   "repository": {
