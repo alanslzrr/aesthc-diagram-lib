@@ -2,11 +2,11 @@
 
 The documentation content model is authored with the real Heyo Docs project:
 
-- Package: `@heyo-sh/heyo-docs@3.3.0` (dev dependency, MIT)
-- Registry shasum: `f80936b45e039c282848d3dba12113f3b5362dca`, tarball
-  `@heyo-sh/heyo-docs/-/heyo-docs-3.3.0.tgz`
+- Package: `@heyo-sh/heyo-docs@4.0.2` (dev dependency, MIT)
+- Registry shasum: `51bcfd00deacc634709345932f31a2a44a62b2c9`, tarball
+  `@heyo-sh/heyo-docs/-/heyo-docs-4.0.2.tgz`
 - Reference commit (`gitHead` in the published manifest):
-  `7f3e8fd142981eec1012dc3ee089929cf67cb413`
+  `521ea61283f55b72ede71d97013b12752ba31678`
 - Upstream: <https://github.com/heyo-sh/heyo-docs>, docs at <https://heyo.sh>
 
 ## What this repository reuses
@@ -94,6 +94,11 @@ pnpm test:e2e --project=chromium tests/e2e/docs.e2e.ts tests/e2e/docs-react.e2e.
 ```
 
 ## Upgrading the reference
+
+Stay on the 4.x line until the shell is migrated. Heyo Docs 5 removes the `theme`
+config key, the `theme` prop of `DocsApp`, the `HeyoDocsTheme` type and the
+`theme/grain` export, which `heyo-docs.config.mjs`, `site/src/docs` and the
+runtime contract test depend on.
 
 1. Bump the pinned version with `pnpm add -Dw @heyo-sh/heyo-docs@<version>`.
 2. Read the upstream changelog for config-schema, `DocsApp` and theme-contract
