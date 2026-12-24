@@ -1,5 +1,5 @@
 // Canonical documentation model, authored with the real Heyo Docs config
-// builder (@heyo-sh/heyo-docs@3.3.0, MIT). The static docs pipeline in
+// builder (@heyo-sh/heyo-docs@4.0.2, MIT). The static docs pipeline in
 // scripts/docs consumes this manifest; see docs/maintainers/heyo-integration.md
 // for the reuse map and the limitations of the runtime shell in this stack.
 import { heyoDocs } from '@heyo-sh/heyo-docs/config'

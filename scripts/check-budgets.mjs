@@ -24,10 +24,10 @@ import { execFileSync } from 'node:child_process'
 // 175 KiB.
 //
 // Reviewed docs-entry budget: `docs.html` mounts the real `@heyo-sh/heyo-docs`
-// runtime shell under /docs. Its measured graph is ~233 KiB gzip (DocsApp,
+// runtime shell under /docs. Its measured graph is ~237 KiB gzip (DocsApp,
 // base-ui primitives, search, MDX/OpenAPI surfaces and shared React chunks),
 // so the 175 KiB reader ceiling cannot cover a full documentation runtime.
-// The ceiling below is the measured graph plus ~7 KiB of headroom; review it
+// The ceiling below is the measured graph plus ~3 KiB of headroom; review it
 // with `pnpm docs:build && pnpm check:budgets` after every Heyo upgrade.
 const editorEntryBudgets = {
   'playground.html': 204 * 1024,
