@@ -4,7 +4,7 @@ Date: 2026-10-03. Language: English. **Verdict: REQUEST CHANGES. Do not merge ye
 
 Audited commit: `fcc5a03be8197bb9493c8aaf73738bd94741cd42`, branch `alanslzrr/audit-2026-10-02`, 57 commits. [PR #33](https://github.com/alanslzrr/aesthc-diagram-lib/pull/33) is open and draft. The implementation tree was clean when inspected. This review adds evidence and instructions only: no implementation edits, reference-image updates, commits, publication or merge.
 
-This supplements the [original full-scope audit](/Users/alansalazar/development-projects/personal-proyects/aesthc-diagram-lib/docs/audits/full-scope-audit-2026-10-02.md). It does not repeat previously closed findings as if they had never been fixed. In particular, Heyo is mounted; “the shell is still missing” is no longer a valid finding.
+This supplements the [original full-scope audit](full-scope-audit-2026-10-02.md). It does not repeat previously closed findings as if they had never been fixed. In particular, Heyo is mounted; “the shell is still missing” is no longer a valid finding.
 
 ## Executive assessment
 
@@ -31,18 +31,18 @@ Node 22.23.2 and the repository pnpm version were used. Browser tests ran agains
 
 | Check                                         | Observed result                                                                                                          | Evidence                                                                                                                                                                                                                                                                     |
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm check`                                  | PASS: 488 unit, 2 performance tests, 34 package tests, lint/format/schema/docs/types/build/site/budgets                  | [check.log](/Users/alansalazar/development-projects/personal-proyects/aesthc-diagram-lib/docs/audits/2026-10-03/evidence/check.log)                                                                                                                                          |
-| Chromium handoff + conversion + export dialog | **11 passed / 4 failed**; all four failures occur at renamed canvas-node visibility before the later flow assertion      | [focused-e2e.log](/Users/alansalazar/development-projects/personal-proyects/aesthc-diagram-lib/docs/audits/2026-10-03/evidence/focused-e2e.log)                                                                                                                              |
-| Chromium selected drag/resize/Studio cases    | **8 passed / 2 failed**; keyboard eight-handle resize and multi-selection resize fail                                    | [gesture-e2e.log](/Users/alansalazar/development-projects/personal-proyects/aesthc-diagram-lib/docs/audits/2026-10-03/evidence/gesture-e2e.log)                                                                                                                              |
-| WebKit shared export dialog                   | **8/8 passed**                                                                                                           | [webkit-export.log](/Users/alansalazar/development-projects/personal-proyects/aesthc-diagram-lib/docs/audits/2026-10-03/evidence/webkit-export.log)                                                                                                                          |
-| Existing Darwin visual suite                  | **4/4 passed**, no baseline changes                                                                                      | [visual.log](/Users/alansalazar/development-projects/personal-proyects/aesthc-diagram-lib/docs/audits/2026-10-03/evidence/visual.log)                                                                                                                                        |
-| Public-package counterexamples                | Nested security group false positive; custom HTML generated; all three throwing renderer callbacks escape the Result API | [probes.mjs](/Users/alansalazar/development-projects/personal-proyects/aesthc-diagram-lib/docs/audits/2026-10-03/evidence/probes.mjs), [probes.log](/Users/alansalazar/development-projects/personal-proyects/aesthc-diagram-lib/docs/audits/2026-10-03/evidence/probes.log) |
+| `pnpm check`                                  | PASS: 488 unit, 2 performance tests, 34 package tests, lint/format/schema/docs/types/build/site/budgets                  | [check.log](2026-10-03/evidence/check.log)                                                                                                                                          |
+| Chromium handoff + conversion + export dialog | **11 passed / 4 failed**; all four failures occur at renamed canvas-node visibility before the later flow assertion      | [focused-e2e.log](2026-10-03/evidence/focused-e2e.log)                                                                                                                              |
+| Chromium selected drag/resize/Studio cases    | **8 passed / 2 failed**; keyboard eight-handle resize and multi-selection resize fail                                    | [gesture-e2e.log](2026-10-03/evidence/gesture-e2e.log)                                                                                                                              |
+| WebKit shared export dialog                   | **8/8 passed**                                                                                                           | [webkit-export.log](2026-10-03/evidence/webkit-export.log)                                                                                                                          |
+| Existing Darwin visual suite                  | **4/4 passed**, no baseline changes                                                                                      | [visual.log](2026-10-03/evidence/visual.log)                                                                                                                                        |
+| Public-package counterexamples                | Nested security group false positive; custom HTML generated; all three throwing renderer callbacks escape the Result API | [probes.mjs](2026-10-03/evidence/probes.mjs), [probes.log](2026-10-03/evidence/probes.log) |
 
 The fresh local checks above do **not** include the entire browser matrix, local Firefox, a fresh framework consumer run, or a fresh reference frame/memory run. Passing static visual comparisons does not validate the broken edited states.
 
 ### Exact-SHA CI, independently queried
 
-[Run 37066893608](https://github.com/alanslzrr/aesthc-diagram-lib/actions/runs/37066893608), head `fcc5a03`, completed with failure. [Job/step evidence](/Users/alansalazar/development-projects/personal-proyects/aesthc-diagram-lib/docs/audits/2026-10-03/evidence/ci-status.json).
+[Run 37066893608](https://github.com/alanslzrr/aesthc-diagram-lib/actions/runs/37066893608), head `fcc5a03`, completed with failure. [Job/step evidence](2026-10-03/evidence/ci-status.json).
 
 | Job                                | Final status | Consequence                                                                                                                 |
 | ---------------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------- |
@@ -58,7 +58,7 @@ Failed browser cases: Chromium 19, mobile-Chromium 16, Firefox 21, WebKit 34, mo
 
 **Evidence:** Browser + existing automated failures + source. **Acceptance blocker.**
 
-Location: [src/editor/index.tsx:765–815](/Users/alansalazar/development-projects/personal-proyects/aesthc-diagram-lib/src/editor/index.tsx:765), gesture completion around lines 1316–1332. Introduced by `fbb8df4`, the preview-resolution reuse optimization.
+Location: [src/editor/index.tsx:765–815](../../src/editor/index.tsx#L765), gesture completion around lines 1316–1332. Introduced by `fbb8df4`, the preview-resolution reuse optimization.
 
 Reproduction:
 
@@ -67,7 +67,7 @@ Reproduction:
 3. Inspector, Connections and Outline reflect the new document. Dirty/Undo reflect a committed edit.
 4. The painted node and canvas button name remain `Ingress`.
 
-![Document and inspector updated while canvas remains stale](/Users/alansalazar/development-projects/personal-proyects/aesthc-diagram-lib/docs/audits/2026-10-03/evidence/stale-canvas.png)
+![Document and inspector updated while canvas remains stale](2026-10-03/evidence/stale-canvas.png)
 
 `commitWithResolved()` preemptively records the render closure's `resolved` value against `currentRevision + 1`, before knowing whether `commitGesture()` commits. A no-op click can therefore leave a cache entry that the next unrelated edit consumes. The cache validates only revision, not the preview/document/store or render context. Flushing a queued movement immediately before this call also does not guarantee that the React closure contains the final preview resolution.
 
@@ -79,15 +79,15 @@ Reproduction:
 
 **Evidence:** built public API + real standalone runtime in the browser. **Acceptance blocker for F10/custom portability.**
 
-Locations: [HTML generation](/Users/alansalazar/development-projects/personal-proyects/aesthc-diagram-lib/src/export/html.ts:139), [runtime boot](/Users/alansalazar/development-projects/personal-proyects/aesthc-diagram-lib/src/export/standalone.tsx:31).
+Locations: [HTML generation](../../src/export/html.ts#L139), [runtime boot](../../src/export/standalone.tsx#L31).
 
 The probe registers a 220×90 custom green badge, exports HTML using the actual bundled runtime and actual packaged fonts, and opens the artifact. Export succeeds. At boot, the fallback containing the custom SVG becomes hidden; `DiagramViewer` mounts without a renderer registry or portable frozen rendering data. The main diagram and minimap show `audit-badge unavailable`.
 
 Observed DOM: one custom rendering exists, **zero are visible**, and two missing-renderer placeholders exist. The artifact was served locally for inspection; this is not claimed as a fresh `file://` offline-network certification.
 
-![Successful HTML export replaces custom rendering with unavailable placeholders](/Users/alansalazar/development-projects/personal-proyects/aesthc-diagram-lib/docs/audits/2026-10-03/evidence/custom-html-runtime.png)
+![Successful HTML export replaces custom rendering with unavailable placeholders](2026-10-03/evidence/custom-html-runtime.png)
 
-The current portability unit test at [editor-renderers.unit.spec.ts:248](/Users/alansalazar/development-projects/personal-proyects/aesthc-diagram-lib/tests/editor-renderers.unit.spec.ts:248) uses `void 0` as runtime and checks generated strings. It cannot establish post-boot preservation.
+The current portability unit test at [editor-renderers.unit.spec.ts:248](../../tests/editor-renderers.unit.spec.ts#L248) uses `void 0` as runtime and checks generated strings. It cannot establish post-boot preservation.
 
 **Fix:** carry validated, bounded frozen SVG plus geometry/identity into the standalone runtime and use it without shipping arbitrary executable renderer callbacks. Alternatively keep a truthful static rendering and explicitly report unsupported interaction; do not replace valid content with a placeholder while claiming successful portability. Preserve safe SVG restrictions, local IDs and no external references.
 
@@ -97,7 +97,7 @@ The current portability unit test at [editor-renderers.unit.spec.ts:248](/Users/
 
 **Evidence:** Browser + source. **User-work-loss blocker.**
 
-Location: [PlaygroundApp.tsx:296–305](/Users/alansalazar/development-projects/personal-proyects/aesthc-diagram-lib/site/src/playground/PlaygroundApp.tsx:296).
+Location: [PlaygroundApp.tsx:296–305](../../site/src/playground/PlaygroundApp.tsx#L296).
 
 From a clean document, enter an unapplied invalid JSON buffer such as `{"audit-unapplied":`. The draft diagnostic appears while committed-document dirty remains false. Clicking Reset shows no confirmation and replaces the buffer with the original document. The guard checks only `dirty`; it ignores text drafts. Recovery storage is also cleared before replacement success is known.
 
@@ -109,7 +109,7 @@ From a clean document, enter an unapplied invalid JSON buffer such as `{"audit-u
 
 **Evidence:** Browser + source. Related to V03, but a different cause.
 
-Location: [PlaygroundApp.tsx:193–199](/Users/alansalazar/development-projects/personal-proyects/aesthc-diagram-lib/site/src/playground/PlaygroundApp.tsx:193) and session draft persistence.
+Location: [PlaygroundApp.tsx:193–199](../../site/src/playground/PlaygroundApp.tsx#L193) and session draft persistence.
 
 After a committed edit is persisted, opening that example in another tab displays **“Recovered unsaved work…” and “No pending changes” simultaneously**. The recovered document is passed as the initial document to `createEditorStore`, which treats it as the saved baseline. Reset's dirty-only guard then provides no protection for that recovered work. Restoring the entire old undo stack is not required to fix this issue.
 
@@ -121,7 +121,7 @@ After a committed edit is persisted, opening that example in another tab display
 
 **Evidence:** Source wiring; no claim of a separate custom-Viewer click reproduction.
 
-Locations: [DiagramViewer.tsx:340–352](/Users/alansalazar/development-projects/personal-proyects/aesthc-diagram-lib/src/viewer/DiagramViewer.tsx:340), lines 363–366 and 398–408; [shared export context](/Users/alansalazar/development-projects/personal-proyects/aesthc-diagram-lib/site/src/lib/export-service.ts:119).
+Locations: [DiagramViewer.tsx:340–352](../../src/viewer/DiagramViewer.tsx#L340), lines 363–366 and 398–408; [shared export context](../../site/src/lib/export-service.ts#L119).
 
 The Viewer accepts a registry for display, but its card, WebM and publish handlers do not pass that registry to export APIs. The card error path returns silently. The shared site's export context also has no instance registry. Headless registry tests therefore do not establish that the visible custom-node instance exports correctly through the UI.
 
@@ -133,7 +133,7 @@ The Viewer accepts a registry for display, but its card, WebM and publish handle
 
 **Evidence:** executed public-package counterexample.
 
-Location: [profiles.ts:92–100](/Users/alansalazar/development-projects/personal-proyects/aesthc-diagram-lib/src/editor-core/profiles.ts:92).
+Location: [profiles.ts:92–100](../../src/editor-core/profiles.ts#L92).
 
 Valid hierarchy: Region → private Security group → System subgroup → owned node. Only the subgroup directly lists the node; the security group is an ordinary container with no direct node IDs. The node has exactly one region. Validation nevertheless returns `profile.region-conflict` for the security group because its region collection iterates only direct `group.nodeIds` while the node's security-group membership includes ancestors.
 
@@ -145,7 +145,7 @@ Valid hierarchy: Region → private Security group → System subgroup → owned
 
 **Evidence:** live browser/document state + source wiring. The downloaded SVG was not independently retrieved in this browser session; artifact pixel colors are not claimed as measured.
 
-Locations: [PlaygroundApp.tsx:442](/Users/alansalazar/development-projects/personal-proyects/aesthc-diagram-lib/site/src/playground/PlaygroundApp.tsx:442) and [export-service.ts:149](/Users/alansalazar/development-projects/personal-proyects/aesthc-diagram-lib/site/src/lib/export-service.ts:149).
+Locations: [PlaygroundApp.tsx:442](../../site/src/playground/PlaygroundApp.tsx#L442) and [export-service.ts:149](../../site/src/lib/export-service.ts#L149).
 
 The browser displayed a dark canvas while its canonical document retained `presentation.theme.mode: light`. EditorRoot applies the global host theme as a view override, but the export service reads the document mode. Consequently “theme” export does not mean the currently visible global appearance. WebM additionally lacks an effective-theme input at the shared service call.
 
@@ -157,7 +157,7 @@ The browser displayed a dark canvas while its canonical document retained `prese
 
 **Evidence:** executed built-package probes for `validate`, `measure`, and `renderSvg`.
 
-Location: [scene.ts:268–295](/Users/alansalazar/development-projects/personal-proyects/aesthc-diagram-lib/src/editor-core/scene.ts:268).
+Location: [scene.ts:268–295](../../src/editor-core/scene.ts#L268).
 
 A trusted registered callback that throws causes `exportDocument()` to reject/throw rather than return a diagnostic. The same unguarded resolution is used in interactive render paths. The public export exception is reproduced; an entire UI crash was not separately reproduced.
 
@@ -171,7 +171,7 @@ A trusted registered callback that throws causes `exportDocument()` to reject/th
 
 CI records two tasks exceeding 100 ms against a zero-task target. A good p95 frame value does not satisfy the independent long-task requirement. Reference raster/memory steps did not run to completion in this failed job and cannot be inherited as fresh success.
 
-The full committed baseline is still rendered from complete scene markup at [editor/index.tsx:821–832](/Users/alansalazar/development-projects/personal-proyects/aesthc-diagram-lib/src/editor/index.tsx:821). This supports investigating incremental committed updates, but this audit did not independently profile enough to certify that baseline parse/layout is the sole remaining cause.
+The full committed baseline is still rendered from complete scene markup at [editor/index.tsx:821–832](../../src/editor/index.tsx#L821). This supports investigating incremental committed updates, but this audit did not independently profile enough to certify that baseline parse/layout is the sole remaining cause.
 
 **Order:** fix V01 first; then profile the exact reference workload and patch changed entities plus incident edges, labels, groups and markers with safe full-rebuild invalidations. Preserve undo/replace/theme/registry correctness. Re-run the same 1000-node/2000-edge workload and all frame, long-task, raster and memory gates on the exact review SHA. Do not shrink the dataset or raise thresholds to make the report green.
 
@@ -179,8 +179,8 @@ The full committed baseline is still rendered from complete scene markup at [edi
 
 Two concrete test portability issues also appear in CI:
 
-- The `ENGINEERING` measurement assertion in [diagram-labels.e2e.ts:165](/Users/alansalazar/development-projects/personal-proyects/aesthc-diagram-lib/tests/e2e/diagram-labels.e2e.ts:165) expects width greater than 80, while Linux measured about 78.76. Validate actual font readiness and the intended fit/padding contract, rather than a host-dependent lower glyph-width bound.
-- [export-dialog.e2e.ts:61](/Users/alansalazar/development-projects/personal-proyects/aesthc-diagram-lib/tests/e2e/export-dialog.e2e.ts:61) reaches different legitimate first WebM diagnostics on Linux WebKit (`webm.unavailable` versus expected `webm.empty`). Use controlled capability fixtures to test error priority and a separate real capability integration test; do not simply skip all WebKit exports.
+- The `ENGINEERING` measurement assertion in [diagram-labels.e2e.ts:165](../../tests/e2e/diagram-labels.e2e.ts#L165) expects width greater than 80, while Linux measured about 78.76. Validate actual font readiness and the intended fit/padding contract, rather than a host-dependent lower glyph-width bound.
+- [export-dialog.e2e.ts:61](../../tests/e2e/export-dialog.e2e.ts#L61) reaches different legitimate first WebM diagnostics on Linux WebKit (`webm.unavailable` versus expected `webm.empty`). Use controlled capability fixtures to test error priority and a separate real capability integration test; do not simply skip all WebKit exports.
 
 Keep genuinely failing product interactions separate from these test assumptions. The fresh eight-case WebKit export-dialog run passed on this machine; that does not erase the Linux failure.
 
@@ -196,7 +196,7 @@ Keep genuinely failing product interactions separate from these test assumptions
 | D01–D07 premium UI                           | Partial, not a finished design acceptance               | Complete remaining responsive workspace, representative gallery, typography/framing, background/border hierarchy and feedback work against the original acceptance criteria.                                                                                                                     |
 | Cross-browser/framework/reference acceptance | Failing/incomplete at exact SHA                         | All five browser projects, framework consumers and reference jobs must finish successfully or have narrowly justified, explicitly approved exclusions.                                                                                                                                           |
 
-A specific D02 remnant is the mobile docs navigation's `65dvh` sizing in [docs.css:992–1020](/Users/alansalazar/development-projects/personal-proyects/aesthc-diagram-lib/site/docs/docs.css:992). The new browser viewport request did not take effect during this audit (the inspected tab remained 1280×720), so this report does **not** fabricate a fresh 390px measurement. Re-run mobile visual acceptance at a verified `innerWidth`/`innerHeight` before closing D01/D02.
+A specific D02 remnant is the mobile docs navigation's `65dvh` sizing in [docs.css:992–1020](../../site/docs/docs.css#L992). The new browser viewport request did not take effect during this audit (the inspected tab remained 1280×720), so this report does **not** fabricate a fresh 390px measurement. Re-run mobile visual acceptance at a verified `innerWidth`/`innerHeight` before closing D01/D02.
 
 ### Before / required after
 
