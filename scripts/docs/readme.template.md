@@ -1,8 +1,15 @@
 # @aesthc/diagram-lib
 
-A React and TypeScript library that renders seven types of technical diagram as SVG. A diagram is
+**Technical diagrams for React products, described as data and drawn with one visual language.**
+
+The library comes from the need to show diagrams that look consistent with each other, follow the
+theme of the application and stay up to date without being drawn by hand. Its main value is to turn a
+short description into a finished diagram: the author states what the diagram contains, and the
+library takes care of the layout and the appearance.
+
+It is written in React and TypeScript and renders seven types of diagram as SVG. A diagram is
 described by a typed, JSON-compatible specification. The library computes the geometry and draws it
-with one visual language in light and dark themes. It also provides validators for external input.
+in light and dark themes. It also provides validators for external input.
 The host application controls the theme and the interaction state.
 
 [Playground]({{site}}) · [Documentation]({{site}}docs/) · [API]({{site}}docs/api/) ·
