@@ -57,7 +57,7 @@ for (const phase of ['image', 'encode'] as const)
       expect(vi.getTimerCount()).toBe(0)
     })
 
-it('cancels font readiness and removes the isolated font declaration', async () => {
+it('cancels font readiness and removes the isolated font faces', async () => {
   const { exportDocument } = await import('../src/export')
   const { createDocument } = await import('../src/editor-core')
   const made = createDocument(
@@ -65,14 +65,17 @@ it('cancels font readiness and removes the isolated font declaration', async () 
     { id: 'fonts', locale: 'en' },
   )
   if (!made.ok) throw Error('fixture')
-  const remove = vi.fn()
+  const registered = new Set<unknown>()
+  const add = vi.spyOn(registered, 'add')
+  vi.stubGlobal(
+    'FontFace',
+    class {
+      load = () => new Promise(() => {})
+    },
+  )
   vi.stubGlobal('document', {
-    head: { appendChild: vi.fn() },
-    createElement: (tag: string) =>
-      tag === 'style'
-        ? { textContent: '', remove }
-        : { getContext: () => ({ measureText: () => ({ width: 8 }) }) },
-    fonts: { load: () => new Promise(() => {}) },
+    createElement: () => ({ getContext: () => ({ measureText: () => ({ width: 8 }) }) }),
+    fonts: registered,
   })
   const controller = new AbortController()
   const bytes = new Uint8Array([0x77, 0x4f, 0x46, 0x32, 0, 0, 0, 0])
@@ -93,5 +96,6 @@ it('cancels font readiness and removes the isolated font declaration', async () 
   const outcome = await result
   expect(outcome.ok).toBe(false)
   expect(outcome.diagnostics[0].code).toBe('operation.aborted')
-  expect(remove).toHaveBeenCalledOnce()
+  expect(add).toHaveBeenCalledTimes(2)
+  expect(registered.size).toBe(0)
 })
