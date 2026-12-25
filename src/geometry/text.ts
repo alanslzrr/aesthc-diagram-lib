@@ -75,25 +75,21 @@ export function createCanvasTextMeasurer(): TextMeasurer | undefined {
   return measurer
 }
 
-function toDataUrl(bytes: Uint8Array): string {
-  let raw = ''
-  for (const byte of bytes) raw += String.fromCharCode(byte)
-  return `data:font/woff2;base64,${btoa(raw)}`
-}
-
 export interface FontMeasurer {
   measure: TextMeasurer
   /** True only when the embedded faces actually loaded for measurement. */
   ready(): Promise<boolean>
-  /** Remove the scoped @font-face declarations. */
+  /** Remove the scoped font faces. */
   dispose(): void
 }
 
 /**
  * Measures with the exact font bytes that will be embedded in the artifact,
- * registered through a scoped @font-face with per-export family names so the
- * host document and concurrent exports cannot interfere. Returns `undefined`
- * outside a DOM. `ready()` resolves true only when both faces are usable;
+ * registered as font faces with per-export family names so the host document
+ * and concurrent exports cannot interfere. The faces are not declared in a
+ * style sheet: adding or removing one rebuilds the CSS-connected faces, and in
+ * WebKit a concurrent load can then end without a usable face. Returns
+ * `undefined` outside a DOM. `ready()` resolves true only when both faces are usable;
  * callers decide how to treat a failed load according to their font policy.
  */
 export function createEmbeddedFontTextMeasurer(
@@ -102,14 +98,17 @@ export function createEmbeddedFontTextMeasurer(
 ): FontMeasurer | undefined {
   if (typeof document === 'undefined' || typeof document.createElement !== 'function')
     return undefined
+  if (typeof FontFace === 'undefined' || !document.fonts) return undefined
   const context = canvasContext()
   if (!context) return undefined
   const nonce = Math.random().toString(36).slice(2, 10)
   const sansFamily = `adl-export-${nonce}-sans`,
     monoFamily = `adl-export-${nonce}-mono`
-  const style = document.createElement('style')
-  style.textContent = `@font-face{font-family:"${sansFamily}";src:url(${toDataUrl(sans)}) format("woff2")}@font-face{font-family:"${monoFamily}";src:url(${toDataUrl(mono)}) format("woff2")}`
-  document.head.appendChild(style)
+  const faces = [
+    new FontFace(sansFamily, sans as BufferSource),
+    new FontFace(monoFamily, mono as BufferSource),
+  ]
+  for (const face of faces) document.fonts.add(face)
   let disposed = false
   return {
     measure:
@@ -125,18 +124,17 @@ export function createEmbeddedFontTextMeasurer(
             return context.measureText(text).width + (length - 1) * (role.tracking ?? 0)
           },
     async ready() {
-      if (disposed || typeof document === 'undefined' || !document.fonts) return false
-      const loaded = (family: string) =>
-        document.fonts.load(`16px "${family}"`).then(
-          (faces) => faces.length > 0 && faces.every((face) => face.status === 'loaded'),
-          () => false,
-        )
-      const [sansOk, monoOk] = await Promise.all([loaded(sansFamily), loaded(monoFamily)])
-      return sansOk && monoOk
+      if (disposed) return false
+      try {
+        await Promise.all(faces.map((face) => face.load()))
+        return true
+      } catch {
+        return false
+      }
     },
     dispose() {
       disposed = true
-      style.remove()
+      for (const face of faces) document.fonts.delete(face)
     },
   }
 }
