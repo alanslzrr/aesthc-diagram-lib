@@ -41,6 +41,7 @@ Fixed the full-scope audit findings. Highlights:
 
 ### Fixed
 
+- Exports with embedded fonts no longer fail at random in WebKit when several run at the same time. The measurement fonts are registered as font faces instead of temporary style sheets.
 - The viewer component now consumes the host palette at `.adl-viewer` itself, so the canvas, text and controls match the shell instead of keeping the package's previous blue-grey values; hosts without an override keep the package defaults.
 - The editor grid no longer applies a second phase on top of the camera transform: dots and geometry move together during pan at any zoom. Resize handle targets clamp to a fraction of the node at low zoom so selecting a card no longer turns its centre into a resize gesture.
 - Diagram geometry constants changed with the compact examples: `SWIMLANE_HEADER_W` 140→118, `SWIMLANE_PAD` 24→8 and the timeline `MARGIN_X` 96→64; migration notes list the observable coordinate effects and unit tests guard long lane labels and spacing.
