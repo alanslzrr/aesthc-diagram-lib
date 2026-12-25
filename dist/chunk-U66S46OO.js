@@ -454,21 +454,19 @@ function createCanvasTextMeasurer() {
   measurer.clear = () => cache.clear();
   return measurer;
 }
-function toDataUrl(bytes) {
-  let raw = "";
-  for (const byte of bytes) raw += String.fromCharCode(byte);
-  return `data:font/woff2;base64,${btoa(raw)}`;
-}
 function createEmbeddedFontTextMeasurer(sans, mono) {
   if (typeof document === "undefined" || typeof document.createElement !== "function")
     return void 0;
+  if (typeof FontFace === "undefined" || !document.fonts) return void 0;
   const context = canvasContext();
   if (!context) return void 0;
   const nonce = Math.random().toString(36).slice(2, 10);
   const sansFamily = `adl-export-${nonce}-sans`, monoFamily = `adl-export-${nonce}-mono`;
-  const style = document.createElement("style");
-  style.textContent = `@font-face{font-family:"${sansFamily}";src:url(${toDataUrl(sans)}) format("woff2")}@font-face{font-family:"${monoFamily}";src:url(${toDataUrl(mono)}) format("woff2")}`;
-  document.head.appendChild(style);
+  const faces = [
+    new FontFace(sansFamily, sans),
+    new FontFace(monoFamily, mono)
+  ];
+  for (const face of faces) document.fonts.add(face);
   let disposed = false;
   return {
     measure: context === null ? estimateTextWidth : (text, role) => {
@@ -479,17 +477,17 @@ function createEmbeddedFontTextMeasurer(sans, mono) {
       return context.measureText(text).width + (length - 1) * (role.tracking ?? 0);
     },
     async ready() {
-      if (disposed || typeof document === "undefined" || !document.fonts) return false;
-      const loaded = (family) => document.fonts.load(`16px "${family}"`).then(
-        (faces) => faces.length > 0 && faces.every((face) => face.status === "loaded"),
-        () => false
-      );
-      const [sansOk, monoOk] = await Promise.all([loaded(sansFamily), loaded(monoFamily)]);
-      return sansOk && monoOk;
+      if (disposed) return false;
+      try {
+        await Promise.all(faces.map((face) => face.load()));
+        return true;
+      } catch {
+        return false;
+      }
     },
     dispose() {
       disposed = true;
-      style.remove();
+      for (const face of faces) document.fonts.delete(face);
     }
   };
 }
