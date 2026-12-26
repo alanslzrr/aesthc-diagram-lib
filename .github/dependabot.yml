@@ -6,8 +6,21 @@ updates:
       interval: weekly
     open-pull-requests-limit: 5
     groups:
+      react:
+        patterns: [react, react-dom, '@types/react', '@types/react-dom']
       development:
         dependency-type: development
+    # React 19.3 adds 8.3 KiB gzip to each site page, and four of the five exceed their
+    # limit in scripts/check-budgets.mjs. Remove these entries after a review of the limits.
+    ignore:
+      - dependency-name: react
+        update-types: [version-update:semver-minor]
+      - dependency-name: react-dom
+        update-types: [version-update:semver-minor]
+      - dependency-name: '@types/react'
+        update-types: [version-update:semver-minor]
+      - dependency-name: '@types/react-dom'
+        update-types: [version-update:semver-minor]
   - package-ecosystem: github-actions
     directory: /
     schedule:
