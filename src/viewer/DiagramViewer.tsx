@@ -3,7 +3,7 @@ import type { PointerEvent as ReactPointerEvent } from 'react'
 import type { DiagramDocument, EntityRef, Locale, Viewport } from '../editor-core/types'
 import { resolveDocument } from '../editor-core/scene'
 import { findReach, findRoute, graphSnapshot } from '../graph'
-import { renderSvg } from '../render'
+import { escapeXml, renderSvg } from '../render'
 import {
   downloadArtifact,
   exportCard,
@@ -420,10 +420,10 @@ export function DiagramViewer({ document, locale = 'en', className }: DiagramVie
     return collapse.proxies
       .map(
         (proxy) =>
-          `<g class="adl-viewer-proxy" data-proxy-edge-id="${proxy.edge.id}">` +
+          `<g class="adl-viewer-proxy" data-proxy-edge-id="${escapeXml(proxy.edge.id)}">` +
           `<line x1="${proxy.outside.x + proxy.outside.w / 2}" y1="${proxy.outside.y + proxy.outside.h / 2}" x2="${proxy.edgePoint.x}" y2="${proxy.edgePoint.y}" stroke="${theme.border}" stroke-dasharray="3 4"/>` +
           `<rect x="${proxy.edgePoint.x - 18}" y="${proxy.edgePoint.y - 9}" width="36" height="18" rx="9" fill="${theme.card}" stroke="${theme.cobalt}"/>` +
-          `<text x="${proxy.edgePoint.x}" y="${proxy.edgePoint.y + 3.5}" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" fill="${theme.cobalt}">${proxy.edge.id}</text>` +
+          `<text x="${proxy.edgePoint.x}" y="${proxy.edgePoint.y + 3.5}" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" fill="${theme.cobalt}">${escapeXml(proxy.edge.id)}</text>` +
           `</g>`,
       )
       .join('')
