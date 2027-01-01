@@ -76,7 +76,7 @@ test('search supports keyboard navigation, empty results and versioned pages', a
   await page.getByRole('searchbox').fill('sequence')
   await expect(page.locator('.search-results a').first()).toHaveAttribute(
     'href',
-    /\/versions\/0\.3\.0\//,
+    /\/versions\/0\.3\.1\//,
   )
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).not.toBeVisible()

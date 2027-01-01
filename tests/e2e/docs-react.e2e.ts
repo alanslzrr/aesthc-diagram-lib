@@ -53,7 +53,7 @@ test('React docs preserve shell, sidebar scroll, history, metadata and focus wit
   expect(documents).toHaveLength(1)
   await page.goto('/versions/0.3.1/docs/')
   await page.locator('.typeset').getByRole('link', { name: 'Getting started', exact: true }).click()
-  await expect(page).toHaveURL(/versions\/0\.3\.0\/docs\/getting-started\/$/)
+  await expect(page).toHaveURL(/versions\/0\.3\.1\/docs\/getting-started\/$/)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Getting started')
   expect(errors).toEqual([])
 })
