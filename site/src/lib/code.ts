@@ -231,6 +231,41 @@ export function themeCss(light: ThemeTokens, dark: ThemeTokens, scope = ':root')
   return `${scope} {\n${block(light, 'light')}\n}\n\n[data-theme='dark']${scope === ':root' ? '' : ` ${scope}`} {\n${block(dark, 'dark')}\n}\n`
 }
 
+/** Tokens for host interfaces that the canvas and its tooltips never read. */
+const CANVAS_UNUSED = /--(?:muted|border-(?:subtle|strong)|\w+-ink|ring)\b/
+
+/** Default colors of the `Diagram` component (src/diagram/colors.css). They
+ * reach only the component and its tooltips, never the page. `--color-*` is
+ * repeated because the package resolves those names at the root. */
+export function diagramColorsCss(light: ThemeTokens, dark: ThemeTokens): string {
+  const block = (tokens: ThemeTokens, mode: ThemeMode): string =>
+    declarations(tokenSource(tokens), mode)
+      .filter((line) => !CANVAS_UNUSED.test(line))
+      .concat(
+        `  --adl-icon-light: ${mode === 'light' ? 'block' : 'none'};`,
+        `  --adl-icon-dark: ${mode === 'dark' ? 'block' : 'none'};`,
+        `  --adl-icon-filter: ${mode === 'dark' ? 'invert(1)' : 'none'};`,
+      )
+      .join('\n')
+  return `/* Generated from site/src/lib/code.ts by pnpm docs:generate. */
+[data-diagram-theme] {
+  --color-cobalt: var(--cobalt);
+  --color-branch: var(--branch);
+  color: var(--foreground);
+${block(light, 'light')}
+}
+
+[data-diagram-theme='dark'],
+:is([data-theme='dark'], .dark) [data-diagram-theme='auto'] {
+${block(dark, 'dark')}
+}
+
+.adl-diagram[data-diagram-theme] {
+  background: var(--background);
+}
+`
+}
+
 export const THEME_SNIPPET_START = '<!-- theme-snippet:start -->'
 export const THEME_SNIPPET_END = '<!-- theme-snippet:end -->'
 
