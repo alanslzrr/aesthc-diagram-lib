@@ -69,7 +69,7 @@ describe('autosave flush', () => {
       ...memory,
       async save(key, document, token, signal) {
         await new Promise((resolve) => setTimeout(resolve, 15))
-        if (signal?.aborted) return { status: 'unavailable', reason: 'aborted' }
+        if (signal?.aborted) return { status: 'unavailable', reason: 'unknown' }
         return memory.save(key, document, token, signal)
       },
     }
