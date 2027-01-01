@@ -22,7 +22,7 @@ Remote baseline: [merge CI](https://github.com/alanslzrr/aesthc-diagram-lib/acti
 New PR validation must state its own SHA, versions, commands and results rather
 than treating this dated baseline as current certification.
 
-0.3.0 was first published to the public npm registry on 2026-09-26. Passing
+0.3.1 was published to the public npm registry on 2027-01-01. Passing
 tests, tags and repository files alone do not establish public availability;
 verify the installed artifact as described in
 [the release runbook](../maintainers/releasing.md).

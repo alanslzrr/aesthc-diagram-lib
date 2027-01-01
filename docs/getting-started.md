@@ -1,6 +1,6 @@
 # Getting started
 
-Documentation for **0.3.0**. Version 0.3.0 is available on npm.
+Documentation for **0.3.1**. Version 0.3.1 is available on npm.
 
 React `^18.3.1 || ^19.0.0`, ESM and Node 20.19+ are the declared consumer targets.
 See the [support matrix](guides/support.md) for verification scope.
@@ -8,7 +8,7 @@ See the [support matrix](guides/support.md) for verification scope.
 ## Installation
 
 ```bash
-npm install @aesthc/diagram-lib@0.3.0
+npm install @aesthc/diagram-lib@0.3.1
 ```
 
 Use your existing package manager; npm, pnpm, yarn and bun can install the same package.
