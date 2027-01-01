@@ -3,7 +3,7 @@ import {
   getAdapter,
   pruneReferences,
   resolveDocument
-} from "./chunk-CLVIQMKI.js";
+} from "./chunk-QPU4TRSX.js";
 import {
   canonicalizeContent,
   importDocument

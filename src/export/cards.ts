@@ -13,7 +13,7 @@ import type {
 import { failure, success } from '../editor-core/data'
 import { validateDocument } from '../editor-core/validation'
 import { resolveDocument } from '../editor-core/scene'
-import { renderSceneMarkup, escapeXml } from '../render'
+import { escapeXml, highlightStyle, renderSceneMarkup } from '../render'
 import { createCanvasTextMeasurer, estimateTextWidth } from '../geometry/text'
 import { edgesOf, nodesOf } from '../editor-core/model'
 import { rasterizeSvg } from './raster'
@@ -133,15 +133,12 @@ function renderCard(
     theme,
     highlight: query.value ? { nodes: query.value.nodes, edges: query.value.edges } : undefined,
   })
-  const highlightStyle = query.value
-    ? `<style>[data-query-highlight="true"]>rect,[data-query-highlight="true"]>circle{stroke:${palette.cobalt};stroke-width:2.5}[data-query-highlight="true"]>text{fill:${palette.cobalt}}[data-query-highlight="true"]>path{stroke:${palette.cobalt} !important;stroke-width:3}</style>`
-    : ''
   const caption = query.value?.label
     ? `<text x="${padding}" y="${padding - 12}" font-family="Geist, sans-serif" font-size="16" fill="${palette.mutedForeground}">${escapeXml(query.value.label)}</text>`
     : ''
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" width="${CARD_WIDTH}" height="${CARD_HEIGHT}" viewBox="0 0 ${CARD_WIDTH} ${CARD_HEIGHT}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${escapeXml(document.spec.caption)}">` +
-    `<title>${escapeXml(document.spec.caption)}</title>${context?.css ? `<style>${context.css}</style>` : ''}${highlightStyle}` +
+    `<title>${escapeXml(document.spec.caption)}</title>${context?.css ? `<style>${context.css}</style>` : ''}${query.value ? highlightStyle(palette.cobalt) : ''}` +
     `<rect width="100%" height="100%" fill="${palette.background}"/>${caption}` +
     `<g transform="translate(${tx} ${ty}) scale(${scale})"><g transform="translate(${resolved.value.origin.x} ${resolved.value.origin.y})">${markup}</g></g>` +
     `</svg>`

@@ -1,5 +1,5 @@
 import * as react from 'react';
-import { D as DiagramLayout, H as Highlight, l as DiagramNodeVisual } from '../layout-D_aGN70Q.js';
+import { D as DiagramLayout, H as Highlight, l as DiagramNodeVisual } from '../layout-I4Uf0dRt.js';
 import '../theme.js';
 
 interface DiagramCanvasProps {

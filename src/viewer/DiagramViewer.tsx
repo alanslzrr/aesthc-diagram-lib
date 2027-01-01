@@ -10,7 +10,7 @@ import type {
 } from '../editor-core/types'
 import { resolveDocument } from '../editor-core/scene'
 import { findReach, findRoute, graphSnapshot } from '../graph'
-import { renderSvg } from '../render'
+import { escapeXml, renderSvg } from '../render'
 import {
   downloadArtifact,
   exportCard,
@@ -107,6 +107,7 @@ export function DiagramViewer({
   const [camera, setCamera] = useState<Viewport>({ x: 0, y: 0, zoom: 1 })
   const [viewSize, setViewSize] = useState({ width: 960, height: 420 })
   const canvasHost = useRef<HTMLDivElement>(null)
+  const pan = useRef<{ pointer: number; x: number; y: number; camera: Viewport } | null>(null)
   const collapseSelect = useRef<HTMLSelectElement>(null)
   const presentTrigger = useRef<HTMLButtonElement>(null)
   const [lens, setLens] = useState<ViewerLens>({})
@@ -486,17 +487,24 @@ export function DiagramViewer({
       zoom: Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, current.zoom * factor)),
     }))
   }
-  function panTo(event: ReactPointerEvent<HTMLDivElement>) {
-    const host = canvasHost.current
-    if (!host || !scene.ok) return
-    const rect = host.getBoundingClientRect()
-    const dx = event.clientX - rect.left - rect.width / 2
-    const dy = event.clientY - rect.top - rect.height / 2
-    setCamera((current) => ({
-      x: current.x - dx / current.zoom,
-      y: current.y - dy / current.zoom,
-      zoom: current.zoom,
-    }))
+  function startPan(event: ReactPointerEvent<HTMLDivElement>) {
+    if (event.button !== 0 || pan.current || !scene.ok) return
+    pan.current = { pointer: event.pointerId, x: event.clientX, y: event.clientY, camera }
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+  /** Keeps the grabbed point under the pointer: displacement is always measured
+   * from where the drag started, never added again on each event. */
+  function movePan(event: ReactPointerEvent<HTMLDivElement>) {
+    const start = pan.current
+    if (start?.pointer !== event.pointerId) return
+    setCamera({
+      x: start.camera.x - (event.clientX - start.x) / start.camera.zoom,
+      y: start.camera.y - (event.clientY - start.y) / start.camera.zoom,
+      zoom: start.camera.zoom,
+    })
+  }
+  function endPan(event: ReactPointerEvent<HTMLDivElement>) {
+    if (pan.current?.pointer === event.pointerId) pan.current = null
   }
   const viewWorldSize = {
     width: viewSize.width / camera.zoom,
@@ -536,10 +544,10 @@ export function DiagramViewer({
     return collapse.proxies
       .map(
         (proxy) =>
-          `<g class="adl-viewer-proxy" data-proxy-edge-id="${proxy.edge.id}">` +
+          `<g class="adl-viewer-proxy" data-proxy-edge-id="${escapeXml(proxy.edge.id)}">` +
           `<line x1="${proxy.outside.x + proxy.outside.w / 2}" y1="${proxy.outside.y + proxy.outside.h / 2}" x2="${proxy.edgePoint.x}" y2="${proxy.edgePoint.y}" stroke="${theme.border}" stroke-dasharray="3 4"/>` +
           `<rect x="${proxy.edgePoint.x - 18}" y="${proxy.edgePoint.y - 9}" width="36" height="18" rx="9" fill="${theme.card}" stroke="${theme.cobalt}"/>` +
-          `<text x="${proxy.edgePoint.x}" y="${proxy.edgePoint.y + 3.5}" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" fill="${theme.cobalt}">${proxy.edge.id}</text>` +
+          `<text x="${proxy.edgePoint.x}" y="${proxy.edgePoint.y + 3.5}" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" fill="${theme.cobalt}">${escapeXml(proxy.edge.id)}</text>` +
           `</g>`,
       )
       .join('')
@@ -737,14 +745,11 @@ export function DiagramViewer({
           className="adl-viewer-canvas"
           role="img"
           aria-label={document.spec.caption}
-          onPointerDown={(event) => {
-            if (event.target !== event.currentTarget) return
-            ;(event.currentTarget as HTMLDivElement).setPointerCapture(event.pointerId)
-          }}
-          onPointerMove={(event) => {
-            if (event.buttons !== 1 || event.target !== event.currentTarget) return
-            panTo(event)
-          }}
+          onPointerDown={startPan}
+          onPointerMove={movePan}
+          onPointerUp={endPan}
+          onPointerCancel={endPan}
+          onLostPointerCapture={endPan}
         >
           {viewportGrid && (
             <svg

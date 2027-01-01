@@ -1,6 +1,6 @@
 "use client";
-import "../chunk-JWM5ZKDQ.js";
-import "../chunk-YGVRW75E.js";
+import "../chunk-L2KGEOOA.js";
+import "../chunk-2D7TNRSN.js";
 import {
   compareDocuments,
   findReach,
@@ -15,15 +15,15 @@ import {
   exportDocument,
   exportStoryWebm,
   webmCapability
-} from "../chunk-EWI42E2P.js";
+} from "../chunk-ZM2USTSF.js";
 import {
   validateDeploymentProfile
 } from "../chunk-NWFAZXNB.js";
 import {
   createCanvasTextMeasurer,
   resolveDocument
-} from "../chunk-CLVIQMKI.js";
-import "../chunk-HIRCZVXI.js";
+} from "../chunk-QPU4TRSX.js";
+import "../chunk-WY57P4RT.js";
 import "../chunk-HN2RGNDH.js";
 import "../chunk-UKKTZNGD.js";
 import "../chunk-BBMS4ALE.js";
@@ -34,8 +34,10 @@ import {
 } from "../chunk-QWYSRMUP.js";
 import "../chunk-UHROM3FO.js";
 import {
+  escapeXml,
+  highlightStyle,
   renderSvg
-} from "../chunk-QMWIG5W3.js";
+} from "../chunk-IGDA4BRI.js";
 import "../chunk-KKMUFXA6.js";
 import "../chunk-5SZFDTLP.js";
 import "../chunk-TGRGDAF2.js";
@@ -637,18 +639,13 @@ function queryEdgeIds(query) {
   if (!query) return [];
   return [...query.result.edgeIds];
 }
-function highlightStyle(accent) {
-  return `<style>[data-query-highlight="true"]>rect,[data-query-highlight="true"]>circle{stroke:${accent};stroke-width:2.5}[data-query-highlight="true"]>text{fill:${accent}}[data-query-highlight="true"]>path{stroke:${accent} !important;stroke-width:3}</style>`;
-}
 function exportQuerySvg(document2, scene, query, options) {
-  const accent = document2.presentation.theme[options.theme].cobalt;
   let svg = renderSvg(document2, scene, {
     instanceId: "viewer-export",
     theme: options.theme,
     background: "theme",
     highlight: queryHighlight(query)
   });
-  svg = svg.replace(/<\/svg>$/, `${highlightStyle(accent)}</svg>`);
   if (options.includeSource) {
     const data = canonical(document2).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
     svg = svg.replace(/<\/svg>$/, `<metadata id="aesthc-source">${data}</metadata></svg>`);
@@ -732,6 +729,7 @@ function DiagramViewer({
   const [camera, setCamera] = useState3({ x: 0, y: 0, zoom: 1 });
   const [viewSize, setViewSize] = useState3({ width: 960, height: 420 });
   const canvasHost = useRef4(null);
+  const pan = useRef4(null);
   const collapseSelect = useRef4(null);
   const presentTrigger = useRef4(null);
   const [lens, setLens] = useState3({});
@@ -1085,17 +1083,22 @@ function DiagramViewer({
       zoom: Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, current.zoom * factor))
     }));
   }
-  function panTo(event) {
-    const host = canvasHost.current;
-    if (!host || !scene.ok) return;
-    const rect = host.getBoundingClientRect();
-    const dx = event.clientX - rect.left - rect.width / 2;
-    const dy = event.clientY - rect.top - rect.height / 2;
-    setCamera((current) => ({
-      x: current.x - dx / current.zoom,
-      y: current.y - dy / current.zoom,
-      zoom: current.zoom
-    }));
+  function startPan(event) {
+    if (event.button !== 0 || pan.current || !scene.ok) return;
+    pan.current = { pointer: event.pointerId, x: event.clientX, y: event.clientY, camera };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+  function movePan(event) {
+    const start = pan.current;
+    if (start?.pointer !== event.pointerId) return;
+    setCamera({
+      x: start.camera.x - (event.clientX - start.x) / start.camera.zoom,
+      y: start.camera.y - (event.clientY - start.y) / start.camera.zoom,
+      zoom: start.camera.zoom
+    });
+  }
+  function endPan(event) {
+    if (pan.current?.pointer === event.pointerId) pan.current = null;
   }
   const viewWorldSize = {
     width: viewSize.width / camera.zoom,
@@ -1130,7 +1133,7 @@ function DiagramViewer({
     if (!collapse || !scene.ok) return "";
     const theme = document2.presentation.theme[document2.presentation.theme.mode];
     return collapse.proxies.map(
-      (proxy) => `<g class="adl-viewer-proxy" data-proxy-edge-id="${proxy.edge.id}"><line x1="${proxy.outside.x + proxy.outside.w / 2}" y1="${proxy.outside.y + proxy.outside.h / 2}" x2="${proxy.edgePoint.x}" y2="${proxy.edgePoint.y}" stroke="${theme.border}" stroke-dasharray="3 4"/><rect x="${proxy.edgePoint.x - 18}" y="${proxy.edgePoint.y - 9}" width="36" height="18" rx="9" fill="${theme.card}" stroke="${theme.cobalt}"/><text x="${proxy.edgePoint.x}" y="${proxy.edgePoint.y + 3.5}" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" fill="${theme.cobalt}">${proxy.edge.id}</text></g>`
+      (proxy) => `<g class="adl-viewer-proxy" data-proxy-edge-id="${escapeXml(proxy.edge.id)}"><line x1="${proxy.outside.x + proxy.outside.w / 2}" y1="${proxy.outside.y + proxy.outside.h / 2}" x2="${proxy.edgePoint.x}" y2="${proxy.edgePoint.y}" stroke="${theme.border}" stroke-dasharray="3 4"/><rect x="${proxy.edgePoint.x - 18}" y="${proxy.edgePoint.y - 9}" width="36" height="18" rx="9" fill="${theme.card}" stroke="${theme.cobalt}"/><text x="${proxy.edgePoint.x}" y="${proxy.edgePoint.y + 3.5}" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" fill="${theme.cobalt}">${escapeXml(proxy.edge.id)}</text></g>`
     ).join("");
   }, [collapse, document2, scene]);
   const overlayMarkup = useMemo3(() => {
@@ -1322,14 +1325,11 @@ function DiagramViewer({
                   className: "adl-viewer-canvas",
                   role: "img",
                   "aria-label": document2.spec.caption,
-                  onPointerDown: (event) => {
-                    if (event.target !== event.currentTarget) return;
-                    event.currentTarget.setPointerCapture(event.pointerId);
-                  },
-                  onPointerMove: (event) => {
-                    if (event.buttons !== 1 || event.target !== event.currentTarget) return;
-                    panTo(event);
-                  },
+                  onPointerDown: startPan,
+                  onPointerMove: movePan,
+                  onPointerUp: endPan,
+                  onPointerCancel: endPan,
+                  onLostPointerCapture: endPan,
                   children: [
                     viewportGrid && /* @__PURE__ */ jsxs6(
                       "svg",

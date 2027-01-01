@@ -46,13 +46,19 @@ export interface RenderOptions {
   /**
    * Mark exact entity ids for semantic highlighting (viewer routes, reach,
    * cards). Parallel edges keep their own IDs and are marked individually.
-   * Rendering stays headless; styling is applied by CSS or an inline style.
+   * `renderSvg` adds the matching style; callers of `renderSceneMarkup` add
+   * `highlightStyle` to their own SVG.
    */
   highlight?: { nodes?: ReadonlySet<string>; edges?: ReadonlySet<string> }
   /** Reading-only dimming (lens): these entities stay in the topology but are
    * rendered with `data-lens-dim` for display filtering. */
   dim?: ReadonlySet<string>
 }
+/** Paints the entities marked by `RenderOptions.highlight`. */
+export const highlightStyle = (accent: string) =>
+  `<style>[data-query-highlight="true"]>rect,[data-query-highlight="true"]>circle{stroke:${accent};stroke-width:2.5}` +
+  `[data-query-highlight="true"]>text{fill:${accent}}` +
+  `[data-query-highlight="true"]>path{stroke:${accent} !important;stroke-width:3}</style>`
 export function renderSceneMarkup(
   document: DiagramDocument,
   scene: ResolvedScene,
@@ -71,6 +77,12 @@ export function renderSceneMarkup(
   const marked = (active: boolean) => (active ? ' data-query-highlight="true"' : '')
   const dimmed = (nodeId: string) => (options.dim?.has(nodeId) ? ' data-lens-dim="true"' : '')
   const color = (variant?: string) => (variant === 'branch' ? p.branch : p.cobalt)
+  // One marker per colour: `context-stroke` is not painted by every engine, and
+  // an unsupported paint leaves the arrowhead out without any warning.
+  const marker = (name: 'main' | 'branch') =>
+    `<marker id="arrow-${name}-${id}" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M1 1L7 4L1 7" fill="none" stroke="${color(name)}" stroke-linecap="round" stroke-linejoin="round"/></marker>`
+  const arrow = (variant?: string, highlighted = false) =>
+    ` marker-end="url(#arrow-${variant === 'branch' && !highlighted ? 'branch' : 'main'}-${id})"`
   // Semantic strokes derive from the text ink, so every document palette keeps
   // structure above the decorative dots; panel borders stay for panels.
   const structure = (opacity: number) => `stroke="${p.mutedForeground}" stroke-opacity="${opacity}"`
@@ -96,7 +108,7 @@ export function renderSceneMarkup(
     `<text x="${x}" y="${y}"${spacing ? ` letter-spacing="${spacing}"` : ''}${anchor === 'middle' ? ' text-anchor="middle"' : ''} font-family="Geist Mono, monospace" font-size="${size * document.presentation.textScale}" fill="${fill}">${escapeXml(value)}</text>`
   let out = delta
     ? ''
-    : `<defs><marker id="arrow-${id}" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M1 1L7 4L1 7" fill="none" stroke="context-stroke" stroke-linecap="round" stroke-linejoin="round"/></marker><pattern id="grid-${id}" width="${document.presentation.grid.size}" height="${document.presentation.grid.size}" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="${p.foreground}" fill-opacity="0.12"/></pattern></defs>`
+    : `<defs>${marker('main')}${marker('branch')}<pattern id="grid-${id}" width="${document.presentation.grid.size}" height="${document.presentation.grid.size}" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="${p.foreground}" fill-opacity="0.12"/></pattern></defs>`
   if (!delta && options.grid !== 'none' && document.presentation.grid.visible)
     out += `<rect x="${scene.worldBounds.x}" y="${scene.worldBounds.y}" width="${scene.worldBounds.width}" height="${scene.worldBounds.height}" fill="url(#grid-${id})"/>`
   if (!delta)
@@ -107,10 +119,10 @@ export function renderSceneMarkup(
       out += `<g data-lifeline-id="${escapeXml(line.id)}"><path d="M${line.x} ${line.y0}V${line.y1}" fill="none" ${structure(0.75)} stroke-width="1.2" stroke-dasharray="3 5"/></g>`
   for (const e of l.edges)
     if (includeEdge(e.id))
-      out += `<g data-edge-id="${escapeXml(e.id)}"${marked(highlightEdge(e.id))}><path d="${escapeXml(e.d)}" fill="none" stroke="${color(e.variant)}" stroke-width="${e.strokeWidth ?? EDGE_STROKE_WIDTH}" stroke-linecap="round" stroke-linejoin="round"${e.dashed ? ' stroke-dasharray="2 7"' : ''}${e.arrowEnd ? ` marker-end="url(#arrow-${id})"` : ''}/></g>`
+      out += `<g data-edge-id="${escapeXml(e.id)}"${marked(highlightEdge(e.id))}><path d="${escapeXml(e.d)}" fill="none" stroke="${color(e.variant)}" stroke-width="${e.strokeWidth ?? EDGE_STROKE_WIDTH}" stroke-linecap="round" stroke-linejoin="round"${e.dashed ? ' stroke-dasharray="2 7"' : ''}${e.arrowEnd ? arrow(e.variant, highlightEdge(e.id)) : ''}/></g>`
   if (!delta)
     for (const c of l.continuations)
-      out += `<path d="${escapeXml(c.d)}" fill="none" stroke="${color(c.variant)}" stroke-width="${EDGE_STROKE_WIDTH}" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-${id})"/>`
+      out += `<path d="${escapeXml(c.d)}" fill="none" stroke="${color(c.variant)}" stroke-width="${EDGE_STROKE_WIDTH}" stroke-linecap="round" stroke-linejoin="round"${arrow(c.variant)}/>`
 
   for (const n of l.nodes) {
     if (!includeNode(n.id)) continue
@@ -210,5 +222,5 @@ export function renderSvg(
   options: RenderOptions,
 ): string {
   const p = document.presentation.theme[options.theme ?? document.presentation.theme.mode]
-  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${scene.layout.width}" height="${scene.layout.height}" viewBox="0 0 ${scene.layout.width} ${scene.layout.height}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${escapeXml(document.spec.caption)}"><title>${escapeXml(document.spec.caption)}</title>${options.fontCss ? `<style>${options.fontCss}</style>` : ''}${options.background === 'transparent' ? '' : `<rect width="100%" height="100%" fill="${p.background}"/>`}<g transform="translate(${scene.origin.x} ${scene.origin.y})">${renderSceneMarkup(document, scene, options)}</g></svg>`
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${scene.layout.width}" height="${scene.layout.height}" viewBox="0 0 ${scene.layout.width} ${scene.layout.height}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${escapeXml(document.spec.caption)}"><title>${escapeXml(document.spec.caption)}</title>${options.fontCss ? `<style>${options.fontCss}</style>` : ''}${options.highlight ? highlightStyle(p.cobalt) : ''}${options.background === 'transparent' ? '' : `<rect width="100%" height="100%" fill="${p.background}"/>`}<g transform="translate(${scene.origin.x} ${scene.origin.y})">${renderSceneMarkup(document, scene, options)}</g></svg>`
 }

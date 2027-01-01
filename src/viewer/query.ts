@@ -1,6 +1,7 @@
 import type { DiagramDocument, ResolvedScene } from '../editor-core/types'
 import type { GraphSnapshot, ReachResult, RouteResult } from '../graph'
 import { renderSvg } from '../render'
+export { highlightStyle } from '../render'
 import { canonical } from '../editor-core/data'
 
 export interface ViewerQueryState {
@@ -33,14 +34,6 @@ export function queryEdgeIds(query: ViewerQueryState | null): string[] {
   if (!query) return []
   return [...query.result.edgeIds]
 }
-/** Fixed 2048x2048-independent style for the exported SVG: exact IDs only. */
-export function highlightStyle(accent: string): string {
-  return (
-    `<style>[data-query-highlight="true"]>rect,[data-query-highlight="true"]>circle{stroke:${accent};stroke-width:2.5}` +
-    `[data-query-highlight="true"]>text{fill:${accent}}` +
-    `[data-query-highlight="true"]>path{stroke:${accent} !important;stroke-width:3}</style>`
-  )
-}
 export interface ExportQuerySvgOptions {
   theme: 'light' | 'dark'
   includeSource?: boolean
@@ -51,14 +44,12 @@ export function exportQuerySvg(
   query: ViewerQueryState,
   options: ExportQuerySvgOptions,
 ): string {
-  const accent = document.presentation.theme[options.theme].cobalt
   let svg = renderSvg(document, scene, {
     instanceId: 'viewer-export',
     theme: options.theme,
     background: 'theme',
     highlight: queryHighlight(query),
   })
-  svg = svg.replace(/<\/svg>$/, `${highlightStyle(accent)}</svg>`)
   if (options.includeSource) {
     const data = canonical(document)
       .replaceAll('&', '&amp;')

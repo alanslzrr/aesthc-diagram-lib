@@ -14,7 +14,7 @@ import {
 import "../chunk-6F4PWJZI.js";
 import {
   layoutDiagram
-} from "../chunk-HIRCZVXI.js";
+} from "../chunk-WY57P4RT.js";
 import "../chunk-HN2RGNDH.js";
 import {
   buildAdjacency,

@@ -1,5 +1,5 @@
-import { B as BandDiagramSpec, b as LegacyBandSpec, P as PlacedNode, D as DiagramLayout } from '../layout-D_aGN70Q.js';
-export { c as DiagramDecision, d as DiagramNode, e as EdgeVariant, f as PortSide } from '../layout-D_aGN70Q.js';
+import { B as BandDiagramSpec, b as LegacyBandSpec, P as PlacedNode, D as DiagramLayout } from '../layout-I4Uf0dRt.js';
+export { c as DiagramDecision, d as DiagramNode, e as EdgeVariant, f as PortSide } from '../layout-I4Uf0dRt.js';
 import '../theme.js';
 
 type BandSpecInput = BandDiagramSpec | LegacyBandSpec;
