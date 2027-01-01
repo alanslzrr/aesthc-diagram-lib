@@ -559,6 +559,10 @@ export function DiagramViewer({
       `aria-hidden="true">${proxyMarkup}</svg>`
     )
   }, [proxyMarkup, scene])
+  // React inserts the markup again whenever this object changes, even with the
+  // same text, so panning would parse the whole diagram on every pointer move.
+  const stageHtml = useMemo(() => ({ __html: svg }), [svg])
+  const overlayHtml = useMemo(() => ({ __html: overlayMarkup }), [overlayMarkup])
 
   return (
     <section
@@ -806,7 +810,7 @@ export function DiagramViewer({
                 transform: stageTransform,
                 transformOrigin: '0 0',
               }}
-              dangerouslySetInnerHTML={{ __html: svg }}
+              dangerouslySetInnerHTML={stageHtml}
             />
           ) : (
             <p className="adl-viewer-note" role="alert">
@@ -817,7 +821,7 @@ export function DiagramViewer({
             <div
               className="adl-viewer-overlay"
               style={{ transform: stageTransform, transformOrigin: '0 0' }}
-              dangerouslySetInnerHTML={{ __html: overlayMarkup }}
+              dangerouslySetInnerHTML={overlayHtml}
             />
           )}
         </div>

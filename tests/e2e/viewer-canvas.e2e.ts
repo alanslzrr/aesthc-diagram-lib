@@ -105,6 +105,8 @@ test('collapsed relations follow the diagram while it is dragged', async ({ page
   const node = page.locator('.adl-viewer-stage [data-node-id="b"] [data-node-surface]')
   const proxy = page.locator('.adl-viewer-proxy rect')
   const distance = async () => (await node.boundingBox())!.x - (await proxy.boundingBox())!.x
+  // Collapsing draws the diagram once more; measure the new elements.
+  await expect(proxy).toBeVisible()
   const before = await distance()
   const canvas = page.locator('.adl-viewer-canvas')
   await canvas.scrollIntoViewIfNeeded()
@@ -114,6 +116,30 @@ test('collapsed relations follow the diagram while it is dragged', async ({ page
   await page.mouse.move(host.x + 130, host.y + 90, { steps: 5 })
   await page.mouse.up()
   expect(await distance()).toBeCloseTo(before, 0)
+})
+
+test('dragging moves the drawn elements instead of drawing them again', async ({ page }) => {
+  await open(page)
+  await page.getByLabel('Collapse group').selectOption({ label: 'Group' })
+  await expect(page.locator('.adl-viewer-proxy rect')).toBeVisible()
+  const canvas = page.locator('.adl-viewer-canvas')
+  await canvas.scrollIntoViewIfNeeded()
+  const drawings = ['.adl-viewer-stage', '.adl-viewer-overlay', '.adl-viewer-minimap-svg']
+  for (const drawing of drawings) await expect(page.locator(`${drawing} > svg`)).toHaveCount(1)
+  await page.evaluate((selectors) => {
+    for (const selector of selectors)
+      document.querySelector(`${selector} > svg`)!.setAttribute('data-original', 'true')
+  }, drawings)
+  const host = (await canvas.boundingBox())!
+  const stage = page.locator('.adl-viewer-stage')
+  const before = await stage.evaluate((element) => element.style.transform)
+  await page.mouse.move(host.x + 80, host.y + 60)
+  await page.mouse.down()
+  await page.mouse.move(host.x + 130, host.y + 90, { steps: 5 })
+  await page.mouse.up()
+  expect(await stage.evaluate((element) => element.style.transform)).not.toBe(before)
+  for (const drawing of drawings)
+    await expect(page.locator(`${drawing} > svg`)).toHaveAttribute('data-original', 'true')
 })
 
 /** Counts the pixels that differ between two versions of the drawn diagram. */

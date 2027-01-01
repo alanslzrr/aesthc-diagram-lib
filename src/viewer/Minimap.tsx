@@ -28,6 +28,8 @@ export function Minimap({
     const width = 180
     return layoutWidth > 0 ? width / layoutWidth : 1
   }, [layoutWidth])
+  // A stable object: the camera moves without inserting the markup again.
+  const html = useMemo(() => ({ __html: svg }), [svg])
   const viewport = {
     left: (camera.x - viewWorldSize.width / 2) * scale,
     top: (camera.y - viewWorldSize.height / 2) * scale,
@@ -59,7 +61,7 @@ export function Minimap({
       <div
         className="adl-viewer-minimap-svg"
         style={{ width: layoutWidth * scale, height: layoutHeight * scale }}
-        dangerouslySetInnerHTML={{ __html: svg }}
+        dangerouslySetInnerHTML={html}
       />
       <div
         className="adl-viewer-minimap-viewport"
