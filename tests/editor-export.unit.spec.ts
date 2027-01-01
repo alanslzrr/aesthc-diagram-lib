@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { exportDocument } from '../src/export'
-import { validateDocument } from '../src/editor-core'
+import { resolveDocument, validateDocument } from '../src/editor-core'
+import { renderSvg } from '../src/render'
 import fixture from './fixtures/editor/graph-document.json'
 function doc() {
   const r = validateDocument(structuredClone(fixture))
@@ -161,5 +162,41 @@ describe('export failure and limit paths', () => {
       expect(svg).toMatch(/data-node-id="a"/)
       expect(svg).toMatch(/data-node-id="b"/)
     }
+  })
+})
+
+describe('paint that every engine supports', () => {
+  const draw = (highlight?: { nodes: Set<string>; edges: Set<string> }) => {
+    const document = doc()
+    if (document.spec.type !== 'graph') throw Error('fixture')
+    document.spec.edges = [
+      { id: 'plain', from: 'a', to: 'b' },
+      { id: 'aside', from: 'b', to: 'a', variant: 'branch' },
+    ]
+    const scene = resolveDocument(document, { quality: 'edit', requestId: 'paint' })
+    if (!scene.ok) throw Error('scene')
+    const svg = renderSvg(document, scene.value, { instanceId: 'paint', theme: 'light', highlight })
+    const markerOf = (edge: string) =>
+      svg.match(
+        new RegExp(`data-edge-id="${edge}"[^>]*><path[^>]*marker-end="url\\(#([^)]+)\\)"`),
+      )?.[1]
+    const colorOf = (edge: string) =>
+      svg.match(new RegExp(`<marker id="${markerOf(edge)}".*?stroke="([^"]+)"`))?.[1]
+    return { svg, colorOf, palette: document.presentation.theme.light }
+  }
+  it('gives each arrowhead the concrete colour of its edge', () => {
+    const { svg, colorOf, palette } = draw()
+    expect(svg).not.toContain('context-stroke')
+    expect(colorOf('plain')).toBe(palette.cobalt)
+    expect(colorOf('aside')).toBe(palette.branch)
+  })
+  it('styles highlighted entities and recolours their arrowheads', () => {
+    const plain = draw()
+    expect(plain.svg).not.toContain('<style>')
+    const marked = draw({ nodes: new Set(['a']), edges: new Set(['aside']) })
+    expect(marked.svg).toContain(
+      `[data-query-highlight="true"]>path{stroke:${marked.palette.cobalt}`,
+    )
+    expect(marked.colorOf('aside')).toBe(marked.palette.cobalt)
   })
 })
