@@ -15,6 +15,7 @@ export default defineConfig({
 
     'icons/index': 'src/brand-icons/index.tsx',
     'canvas/index': 'src/canvas/index.ts',
+    'diagram/index': 'src/diagram/index.ts',
     'layouts/index': 'src/layouts/index.ts',
     'layouts/band': 'src/layouts/band.ts',
     registry: 'src/registry.ts',
