@@ -35,10 +35,10 @@ Both images were rendered by the library.
 
 ## Installation
 
-Version 0.3.0 is available on npm. It is an ESM package.
+Version 0.3.1 is available on npm. It is an ESM package.
 
 ```bash
-npm install @aesthc/diagram-lib@0.3.0
+npm install @aesthc/diagram-lib@0.3.1
 ```
 
 React and React DOM `^18.3.1 || ^19.0.0` are peer dependencies. Consumers need Node 20.19.0+. The

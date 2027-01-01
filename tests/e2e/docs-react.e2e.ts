@@ -333,7 +333,7 @@ test('installation uses colored brand tabs, an underline, icon-only copy and a s
       )
       .toBe(true)
     await expect(install.locator('.install-prompt')).toHaveText('$')
-    await expect(install.locator('code')).toHaveText('pnpm add @aesthc/diagram-lib@0.3.0')
+    await expect(install.locator('code')).toHaveText('pnpm add @aesthc/diagram-lib@0.3.1')
     const copy = install.locator('.install-copy')
     const toolbarBounds = await install.locator('.install-toolbar').boundingBox()
     const copyBounds = await copy.boundingBox()
@@ -347,7 +347,7 @@ test('installation uses colored brand tabs, an underline, icon-only copy and a s
       await copy.click()
       await expect(copy.getByRole('status')).toContainText('Copied')
       expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-        'pnpm add @aesthc/diagram-lib@0.3.0',
+        'pnpm add @aesthc/diagram-lib@0.3.1',
       )
     }
   }
