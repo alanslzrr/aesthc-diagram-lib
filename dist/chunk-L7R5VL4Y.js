@@ -1,7 +1,7 @@
 import {
   brandIcons,
   scopeIconMarkup
-} from "./chunk-KDAWQGDC.js";
+} from "./chunk-5SZFDTLP.js";
 
 // src/brand-icons/index.tsx
 import { useId } from "react";

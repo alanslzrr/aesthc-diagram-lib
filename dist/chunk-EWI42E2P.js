@@ -8,7 +8,7 @@ import {
   getAdapter,
   pruneReferences,
   resolveDocument
-} from "./chunk-U66S46OO.js";
+} from "./chunk-CLVIQMKI.js";
 import {
   serializeDocument
 } from "./chunk-UKKTZNGD.js";
@@ -25,7 +25,7 @@ import {
   escapeXml,
   renderSceneMarkup,
   renderSvg
-} from "./chunk-S6PSHJSL.js";
+} from "./chunk-QMWIG5W3.js";
 
 // src/export/wait.ts
 function waitForExport(operation, signal, timeoutMs = 1e4) {
