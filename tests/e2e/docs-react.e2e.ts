@@ -51,9 +51,9 @@ test('React docs preserve shell, sidebar scroll, history, metadata and focus wit
   await page.goForward()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Getting started')
   expect(documents).toHaveLength(1)
-  await page.goto('/versions/0.3.1/docs/')
+  await page.goto('/versions/0.3.2/docs/')
   await page.locator('.typeset').getByRole('link', { name: 'Getting started', exact: true }).click()
-  await expect(page).toHaveURL(/versions\/0\.3\.1\/docs\/getting-started\/$/)
+  await expect(page).toHaveURL(/versions\/0\.3\.2\/docs\/getting-started\/$/)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Getting started')
   expect(errors).toEqual([])
 })
@@ -336,7 +336,7 @@ test('installation uses colored brand tabs, an underline, icon-only copy and a s
       )
       .toBe(true)
     await expect(install.locator('.install-prompt')).toHaveText('$')
-    await expect(install.locator('code')).toHaveText('pnpm add @aesthc/diagram-lib@0.3.1')
+    await expect(install.locator('code')).toHaveText('pnpm add @aesthc/diagram-lib@0.3.2')
     const copy = install.locator('.install-copy')
     const toolbarBounds = await install.locator('.install-toolbar').boundingBox()
     const copyBounds = await copy.boundingBox()
@@ -350,7 +350,7 @@ test('installation uses colored brand tabs, an underline, icon-only copy and a s
       await copy.click()
       await expect(copy.getByRole('status')).toContainText('Copied')
       expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-        'pnpm add @aesthc/diagram-lib@0.3.1',
+        'pnpm add @aesthc/diagram-lib@0.3.2',
       )
     }
   }
