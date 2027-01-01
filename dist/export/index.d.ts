@@ -1,4 +1,4 @@
-import { g as DiagramDocument, j as Result, i as Diagnostic, n as EntityRef, o as ResolveRendererRegistry } from '../layout-BhvxbOAw.js';
+import { i as DiagramDocument, R as Result, h as Diagnostic, n as EntityRef, o as ResolveRendererRegistry } from '../layout-D79RqP5u.js';
 import '../theme.js';
 
 interface ExportHtmlOptions {

@@ -1,4 +1,4 @@
-import { g as DiagramDocument, j as Result, E as EditorStore } from '../layout-BhvxbOAw.js';
+import { i as DiagramDocument, R as Result, E as EditorStore } from '../layout-D79RqP5u.js';
 import '../theme.js';
 
 /** Bounded share envelopes: `d=` carries a versioned document, `s=` stays
@@ -88,6 +88,8 @@ declare function createAutosave(store: EditorStore, adapter: StorageAdapter, opt
     delay?: number;
     onState?: (state: AutosaveState) => void;
 }): {
+    /** Resolves once every change made before the call is stored, or once
+     * saving is blocked by a conflict or an unavailable storage (`onState`). */
     flush(): Promise<void>;
     retry(nextToken?: string | null): void;
     isCurrent(document: DiagramDocument): boolean;

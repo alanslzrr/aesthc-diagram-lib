@@ -1,4 +1,4 @@
-import { g as DiagramDocument, j as Result, m as DiagramEdge } from '../layout-BhvxbOAw.js';
+import { i as DiagramDocument, R as Result, m as DiagramEdge } from '../layout-D79RqP5u.js';
 import '../theme.js';
 
 interface FieldChange {

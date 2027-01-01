@@ -6,7 +6,7 @@ import {
   pasteFragment,
   screenToWorld,
   zoomAt
-} from "../chunk-BUHNNT6S.js";
+} from "../chunk-VLWJQNKF.js";
 import {
   anchorFromPoint,
   anchorPoint,
@@ -16,8 +16,8 @@ import {
   isNodeLocked,
   relayoutScene,
   resolveDocument
-} from "../chunk-UOVFPUUE.js";
-import "../chunk-VUW7SRON.js";
+} from "../chunk-KAZF2CBS.js";
+import "../chunk-AMSQLTBE.js";
 import "../chunk-P7FW66WE.js";
 import {
   serializeDocument
@@ -31,7 +31,7 @@ import {
 import "../chunk-UHROM3FO.js";
 import {
   renderSceneMarkup
-} from "../chunk-3GBZW576.js";
+} from "../chunk-SDWLZL54.js";
 import {
   nodeGeometry
 } from "../chunk-YKPE23VO.js";
@@ -869,6 +869,16 @@ function EditorSurface({
     const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
     return { x: point.x, y: point.y };
   }
+  function abandonGesture() {
+    if (moveRaf.current) cancelAnimationFrame(moveRaf.current);
+    moveRaf.current = 0;
+    pendingMove.current = null;
+    pendingPointer.current = -1;
+    store.cancelGesture();
+    gesture.current = null;
+    setGestureEntities(null);
+    setConnectLine(null);
+  }
   function finish(event, cancel = false) {
     touches.current.delete(event.pointerId);
     if (pinch.current) {
@@ -1054,8 +1064,7 @@ function EditorSurface({
               event.preventDefault();
               return;
             }
-            store.cancelGesture();
-            gesture.current = null;
+            abandonGesture();
             store.setSelection([]);
             event.preventDefault();
           } else if (mod && event.key.toLowerCase() === "z") {
@@ -1104,8 +1113,7 @@ function EditorSurface({
             touches.current.set(event.pointerId, local(event));
             if (touches.current.size >= 2) {
               event.preventDefault();
-              store.cancelGesture();
-              gesture.current = null;
+              abandonGesture();
               cancelMarquee();
               if (!pinch.current) {
                 const points = [...touches.current.values()];
@@ -1292,11 +1300,7 @@ function EditorSurface({
             touches.current.clear();
           }
           cancelMarquee();
-          if (gesture.current) {
-            store.cancelGesture();
-            gesture.current = null;
-            setGestureEntities(null);
-          }
+          if (gesture.current) abandonGesture();
         },
         children: /* @__PURE__ */ jsxs(
           "g",

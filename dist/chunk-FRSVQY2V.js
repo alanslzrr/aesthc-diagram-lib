@@ -1,10 +1,10 @@
 import {
   createEditorStore
-} from "./chunk-BUHNNT6S.js";
+} from "./chunk-VLWJQNKF.js";
 import {
   isNodeLocked,
   resolveDocument
-} from "./chunk-UOVFPUUE.js";
+} from "./chunk-KAZF2CBS.js";
 import {
   createDocument
 } from "./chunk-3MHLUDWC.js";

@@ -5,7 +5,7 @@ import {
   getAdapter,
   pruneReferences,
   resolveDocument
-} from "./chunk-UOVFPUUE.js";
+} from "./chunk-KAZF2CBS.js";
 import {
   serializeDocument
 } from "./chunk-3MHLUDWC.js";
@@ -20,9 +20,10 @@ import {
 } from "./chunk-6NELNSRC.js";
 import {
   escapeXml,
+  highlightStyle,
   renderSceneMarkup,
   renderSvg
-} from "./chunk-3GBZW576.js";
+} from "./chunk-SDWLZL54.js";
 
 // src/export/raster.ts
 async function rasterizeSvg(svg, mime, width, height, signal) {
@@ -227,9 +228,8 @@ function cardSvg(input, options = {}) {
     theme,
     highlight: query.value ? { nodes: query.value.nodes, edges: query.value.edges } : void 0
   });
-  const highlightStyle = query.value ? `<style>[data-query-highlight="true"]>rect,[data-query-highlight="true"]>circle{stroke:${palette.cobalt};stroke-width:2.5}[data-query-highlight="true"]>text{fill:${palette.cobalt}}[data-query-highlight="true"]>path{stroke:${palette.cobalt} !important;stroke-width:3}</style>` : "";
   const caption = query.value?.label ? `<text x="${padding}" y="${padding - 12}" font-family="Geist, sans-serif" font-size="16" fill="${palette.mutedForeground}">${escapeXml(query.value.label)}</text>` : "";
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${CARD_WIDTH}" height="${CARD_HEIGHT}" viewBox="0 0 ${CARD_WIDTH} ${CARD_HEIGHT}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${escapeXml(document2.spec.caption)}"><title>${escapeXml(document2.spec.caption)}</title>${highlightStyle}<rect width="100%" height="100%" fill="${palette.background}"/>${caption}<g transform="translate(${tx} ${ty}) scale(${scale})"><g transform="translate(${resolved.value.origin.x} ${resolved.value.origin.y})">${markup}</g></g></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${CARD_WIDTH}" height="${CARD_HEIGHT}" viewBox="0 0 ${CARD_WIDTH} ${CARD_HEIGHT}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${escapeXml(document2.spec.caption)}"><title>${escapeXml(document2.spec.caption)}</title>${query.value ? highlightStyle(palette.cobalt) : ""}<rect width="100%" height="100%" fill="${palette.background}"/>${caption}<g transform="translate(${tx} ${ty}) scale(${scale})"><g transform="translate(${resolved.value.origin.x} ${resolved.value.origin.y})">${markup}</g></g></svg>`;
   return success({ svg, canonical: !query.value });
 }
 async function exportCard(input, options = {}) {

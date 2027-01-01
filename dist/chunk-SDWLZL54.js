@@ -99,6 +99,7 @@ function renderNodeIcon(visual, prefix, x, y, size, theme, foreground) {
 
 // src/render/index.ts
 var escapeXml = (text) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&apos;");
+var highlightStyle = (accent) => `<style>[data-query-highlight="true"]>rect,[data-query-highlight="true"]>circle{stroke:${accent};stroke-width:2.5}[data-query-highlight="true"]>text{fill:${accent}}[data-query-highlight="true"]>path{stroke:${accent} !important;stroke-width:3}</style>`;
 function renderSceneMarkup(document, scene, options) {
   const p = document.presentation.theme[options.theme ?? document.presentation.theme.mode], l = scene.layout;
   const id = Array.from(options.instanceId, (c) => c.codePointAt(0).toString(16)).join("-") || "0";
@@ -110,9 +111,11 @@ function renderSceneMarkup(document, scene, options) {
   const marked = (active) => active ? ' data-query-highlight="true"' : "";
   const dimmed = (nodeId) => options.dim?.has(nodeId) ? ' data-lens-dim="true"' : "";
   const color = (variant) => variant === "branch" ? p.branch : p.cobalt;
+  const marker = (name) => `<marker id="arrow-${name}-${id}" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M1 1L7 4L1 7" fill="none" stroke="${color(name)}" stroke-linecap="round" stroke-linejoin="round"/></marker>`;
+  const arrow = (variant, highlighted = false) => ` marker-end="url(#arrow-${variant === "branch" && !highlighted ? "branch" : "main"}-${id})"`;
   const text = (x, y, value, size = 13, fill = p.foreground, anchor = "start", family = "Geist") => `<text x="${x}" y="${y}" font-family="${family}, sans-serif" font-size="${size * document.presentation.textScale}" fill="${fill}" text-anchor="${anchor}">${escapeXml(value)}</text>`;
   const monoLabel = (x, y, value, size, fill, spacing = 0) => `<text x="${x}" y="${y}"${spacing ? ` letter-spacing="${spacing}"` : ""} font-family="Geist Mono, monospace" font-size="${size * document.presentation.textScale}" fill="${fill}">${escapeXml(value)}</text>`;
-  let out = delta ? "" : `<defs><marker id="arrow-${id}" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M1 1L7 4L1 7" fill="none" stroke="context-stroke" stroke-linecap="round" stroke-linejoin="round"/></marker><pattern id="grid-${id}" width="${document.presentation.grid.size}" height="${document.presentation.grid.size}" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="${p.foreground}" fill-opacity="0.12"/></pattern></defs>`;
+  let out = delta ? "" : `<defs>${marker("main")}${marker("branch")}<pattern id="grid-${id}" width="${document.presentation.grid.size}" height="${document.presentation.grid.size}" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="${p.foreground}" fill-opacity="0.12"/></pattern></defs>`;
   if (!delta && document.presentation.grid.visible)
     out += `<rect x="${scene.worldBounds.x}" y="${scene.worldBounds.y}" width="${scene.worldBounds.width}" height="${scene.worldBounds.height}" fill="url(#grid-${id})"/>`;
   if (!delta)
@@ -123,10 +126,10 @@ function renderSceneMarkup(document, scene, options) {
       out += `<path d="M${line.x} ${line.y0}V${line.y1}" fill="none" stroke="${p.border}" stroke-dasharray="2 6"/>`;
   for (const e of l.edges)
     if (includeEdge(e.id))
-      out += `<g data-edge-id="${escapeXml(e.id)}"${marked(highlightEdge(e.id))}><path d="${escapeXml(e.d)}" fill="none" stroke="${color(e.variant)}" stroke-width="${e.strokeWidth ?? EDGE_STROKE_WIDTH}" stroke-linecap="round" stroke-linejoin="round"${e.dashed ? ' stroke-dasharray="2 7"' : ""}${e.arrowEnd ? ` marker-end="url(#arrow-${id})"` : ""}/></g>`;
+      out += `<g data-edge-id="${escapeXml(e.id)}"${marked(highlightEdge(e.id))}><path d="${escapeXml(e.d)}" fill="none" stroke="${color(e.variant)}" stroke-width="${e.strokeWidth ?? EDGE_STROKE_WIDTH}" stroke-linecap="round" stroke-linejoin="round"${e.dashed ? ' stroke-dasharray="2 7"' : ""}${e.arrowEnd ? arrow(e.variant, highlightEdge(e.id)) : ""}/></g>`;
   if (!delta)
     for (const c of l.continuations)
-      out += `<path d="${escapeXml(c.d)}" fill="none" stroke="${color(c.variant)}" stroke-width="${EDGE_STROKE_WIDTH}" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-${id})"/>`;
+      out += `<path d="${escapeXml(c.d)}" fill="none" stroke="${color(c.variant)}" stroke-width="${EDGE_STROKE_WIDTH}" stroke-linecap="round" stroke-linejoin="round"${arrow(c.variant)}/>`;
   for (const n of l.nodes) {
     if (!includeNode(n.id)) continue;
     const visual = document.metadata.visuals[n.id];
@@ -221,11 +224,12 @@ function renderSceneMarkup(document, scene, options) {
 }
 function renderSvg(document, scene, options) {
   const p = document.presentation.theme[options.theme ?? document.presentation.theme.mode];
-  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${scene.layout.width}" height="${scene.layout.height}" viewBox="0 0 ${scene.layout.width} ${scene.layout.height}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${escapeXml(document.spec.caption)}"><title>${escapeXml(document.spec.caption)}</title>${options.fontCss ? `<style>${options.fontCss}</style>` : ""}${options.background === "transparent" ? "" : `<rect width="100%" height="100%" fill="${p.background}"/>`}<g transform="translate(${scene.origin.x} ${scene.origin.y})">${renderSceneMarkup(document, scene, options)}</g></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${scene.layout.width}" height="${scene.layout.height}" viewBox="0 0 ${scene.layout.width} ${scene.layout.height}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${escapeXml(document.spec.caption)}"><title>${escapeXml(document.spec.caption)}</title>${options.fontCss ? `<style>${options.fontCss}</style>` : ""}${options.highlight ? highlightStyle(p.cobalt) : ""}${options.background === "transparent" ? "" : `<rect width="100%" height="100%" fill="${p.background}"/>`}<g transform="translate(${scene.origin.x} ${scene.origin.y})">${renderSceneMarkup(document, scene, options)}</g></svg>`;
 }
 
 export {
   escapeXml,
+  highlightStyle,
   renderSceneMarkup,
   renderSvg
 };
