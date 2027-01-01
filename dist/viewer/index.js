@@ -680,6 +680,15 @@ function querySummary(query, graph, t) {
 import { jsx as jsx5, jsxs as jsxs6 } from "react/jsx-runtime";
 var ZOOM_MIN = 0.1;
 var ZOOM_MAX = 4;
+function borderPoint(box, other) {
+  const x = box.x + box.w / 2;
+  const y = box.y + box.h / 2;
+  const dx = other.x + other.w / 2 - x;
+  const dy = other.y + other.h / 2 - y;
+  if (!dx && !dy) return { x, y };
+  const ratio = Math.min(box.w / 2 / Math.abs(dx), box.h / 2 / Math.abs(dy));
+  return { x: x + dx * ratio, y: y + dy * ratio };
+}
 function DiagramViewer({
   document: document2,
   locale = "en",
@@ -781,14 +790,12 @@ function DiagramViewer({
       const outside = scene.value.layout.nodeById[outsideId];
       if (!outside || !group) return null;
       const rect = group[1];
-      const cx = rect.x + rect.w / 2;
-      const cy = rect.y + rect.h / 2;
-      const angle = Math.atan2(outside.y - cy, outside.x - cx);
-      const edgePoint = {
-        x: cx + Math.cos(angle) * rect.w / 2,
-        y: cy + Math.sin(angle) * rect.h / 2
+      return {
+        edge,
+        outsidePoint: borderPoint(outside, rect),
+        edgePoint: borderPoint(rect, outside),
+        label: `${group[0]}\xB7${edge.id}`
       };
-      return { edge, outside, edgePoint, label: `${group[0]}\xB7${edge.id}` };
     }).filter((proxy) => proxy !== null);
     return { members, proxies, rects };
   }, [collapsed, document2, graph, scene]);
@@ -1134,12 +1141,14 @@ function DiagramViewer({
     if (!collapse || !scene.ok) return "";
     const theme = document2.presentation.theme[document2.presentation.theme.mode];
     return collapse.proxies.map(
-      (proxy) => `<g class="adl-viewer-proxy" data-proxy-edge-id="${escapeXml(proxy.edge.id)}"><line x1="${proxy.outside.x + proxy.outside.w / 2}" y1="${proxy.outside.y + proxy.outside.h / 2}" x2="${proxy.edgePoint.x}" y2="${proxy.edgePoint.y}" stroke="${theme.border}" stroke-dasharray="3 4"/><rect x="${proxy.edgePoint.x - 18}" y="${proxy.edgePoint.y - 9}" width="36" height="18" rx="9" fill="${theme.card}" stroke="${theme.cobalt}"/><text x="${proxy.edgePoint.x}" y="${proxy.edgePoint.y + 3.5}" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" fill="${theme.cobalt}">${escapeXml(proxy.edge.id)}</text></g>`
+      (proxy) => `<g class="adl-viewer-proxy" data-proxy-edge-id="${escapeXml(proxy.edge.id)}"><line x1="${proxy.outsidePoint.x}" y1="${proxy.outsidePoint.y}" x2="${proxy.edgePoint.x}" y2="${proxy.edgePoint.y}" stroke="${theme.border}" stroke-dasharray="3 4"/><rect x="${proxy.edgePoint.x - 18}" y="${proxy.edgePoint.y - 9}" width="36" height="18" rx="9" fill="${theme.card}" stroke="${theme.cobalt}"/><text x="${proxy.edgePoint.x}" y="${proxy.edgePoint.y + 3.5}" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" fill="${theme.cobalt}">${escapeXml(proxy.edge.id)}</text></g>`
     ).join("");
   }, [collapse, document2, scene]);
   const overlayMarkup = useMemo3(() => {
-    if (!proxyMarkup) return "";
-    return `<svg class="adl-viewer-proxy-layer" viewBox="0 0 ${scene.ok ? scene.value.layout.width : 1} ${scene.ok ? scene.value.layout.height : 1}" aria-hidden="true">${proxyMarkup}</svg>`;
+    if (!proxyMarkup || !scene.ok) return "";
+    const { layout, origin: origin2 } = scene.value;
+    const { width, height } = layout;
+    return `<svg class="adl-viewer-proxy-layer" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" aria-hidden="true"><g transform="translate(${origin2.x} ${origin2.y})">${proxyMarkup}</g></svg>`;
   }, [proxyMarkup, scene]);
   const stageHtml = useMemo3(() => ({ __html: svg }), [svg]);
   const overlayHtml = useMemo3(() => ({ __html: overlayMarkup }), [overlayMarkup]);

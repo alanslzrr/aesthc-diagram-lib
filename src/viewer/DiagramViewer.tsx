@@ -54,6 +54,22 @@ export interface DiagramViewerProps {
 const ZOOM_MIN = 0.1
 const ZOOM_MAX = 4
 
+interface Box {
+  x: number
+  y: number
+  w: number
+  h: number
+}
+/** Where the line between the centres of two boxes leaves the first one. */
+function borderPoint(box: Box, other: Box) {
+  const x = box.x + box.w / 2
+  const y = box.y + box.h / 2
+  const dx = other.x + other.w / 2 - x
+  const dy = other.y + other.h / 2 - y
+  if (!dx && !dy) return { x, y }
+  const ratio = Math.min(box.w / 2 / Math.abs(dx), box.h / 2 / Math.abs(dy))
+  return { x: x + dx * ratio, y: y + dy * ratio }
+}
 /** Read-only semantic viewer: finder, inspector, exact route/reach highlight,
  * receipt-bound export, lenses, minimap, finite story and presentation.
  * Never mutates the document or the store. */
@@ -170,14 +186,12 @@ export function DiagramViewer({
         const outside = scene.value.layout.nodeById[outsideId]
         if (!outside || !group) return null
         const rect = group[1]
-        const cx = rect.x + rect.w / 2
-        const cy = rect.y + rect.h / 2
-        const angle = Math.atan2(outside.y - cy, outside.x - cx)
-        const edgePoint = {
-          x: cx + (Math.cos(angle) * rect.w) / 2,
-          y: cy + (Math.sin(angle) * rect.h) / 2,
+        return {
+          edge,
+          outsidePoint: borderPoint(outside, rect),
+          edgePoint: borderPoint(rect, outside),
+          label: `${group[0]}·${edge.id}`,
         }
-        return { edge, outside, edgePoint, label: `${group[0]}·${edge.id}` }
       })
       .filter((proxy): proxy is NonNullable<typeof proxy> => proxy !== null)
     return { members, proxies, rects }
@@ -545,7 +559,7 @@ export function DiagramViewer({
       .map(
         (proxy) =>
           `<g class="adl-viewer-proxy" data-proxy-edge-id="${escapeXml(proxy.edge.id)}">` +
-          `<line x1="${proxy.outside.x + proxy.outside.w / 2}" y1="${proxy.outside.y + proxy.outside.h / 2}" x2="${proxy.edgePoint.x}" y2="${proxy.edgePoint.y}" stroke="${theme.border}" stroke-dasharray="3 4"/>` +
+          `<line x1="${proxy.outsidePoint.x}" y1="${proxy.outsidePoint.y}" x2="${proxy.edgePoint.x}" y2="${proxy.edgePoint.y}" stroke="${theme.border}" stroke-dasharray="3 4"/>` +
           `<rect x="${proxy.edgePoint.x - 18}" y="${proxy.edgePoint.y - 9}" width="36" height="18" rx="9" fill="${theme.card}" stroke="${theme.cobalt}"/>` +
           `<text x="${proxy.edgePoint.x}" y="${proxy.edgePoint.y + 3.5}" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" fill="${theme.cobalt}">${escapeXml(proxy.edge.id)}</text>` +
           `</g>`,
@@ -553,10 +567,15 @@ export function DiagramViewer({
       .join('')
   }, [collapse, document, scene])
   const overlayMarkup = useMemo(() => {
-    if (!proxyMarkup) return ''
+    if (!proxyMarkup || !scene.ok) return ''
+    // Same size and origin as the drawn diagram. Without a size of its own the
+    // layer collapses to 0 x 0 and paints nothing.
+    const { layout, origin } = scene.value
+    const { width, height } = layout
     return (
-      `<svg class="adl-viewer-proxy-layer" viewBox="0 0 ${scene.ok ? scene.value.layout.width : 1} ${scene.ok ? scene.value.layout.height : 1}" ` +
-      `aria-hidden="true">${proxyMarkup}</svg>`
+      `<svg class="adl-viewer-proxy-layer" width="${width}" height="${height}" ` +
+      `viewBox="0 0 ${width} ${height}" aria-hidden="true">` +
+      `<g transform="translate(${origin.x} ${origin.y})">${proxyMarkup}</g></svg>`
     )
   }, [proxyMarkup, scene])
   // React inserts the markup again whenever this object changes, even with the
