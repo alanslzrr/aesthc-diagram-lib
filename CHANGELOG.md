@@ -66,6 +66,12 @@ Fixed the full-scope audit findings. Highlights:
 - Thumbnail legibility: the gallery fixtures are smaller per layout with per-type framing (wide ring/lane layouts take the full row) and non-scaling strokes, keeping every main label at 10px or more at the rendered card size.
 - The generated diagram pages distinguish the render-only `DiagramCanvas` from the opt-in `@aesthc/diagram-lib/editor`, and the Heyo integration document records the SSR feasibility spike plus the remaining shell work.
 
+## [0.3.1] - 2027-01-01
+
+### Fixed
+
+- Draw the `openai`, `mcp` and `openrouter` node icons and `BrandIcon` marks with the colors of their source artwork. Since 0.3.0 their themed variants were invisible on the canvas, and exports drew `mcp` and `openrouter` in black on the dark theme.
+
 ## [0.3.0] - 2026-09-26
 
 First published to the public npm registry on 2026-09-26; the automated

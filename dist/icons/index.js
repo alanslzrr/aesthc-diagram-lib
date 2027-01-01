@@ -1,8 +1,8 @@
 'use client'
 import {
   BrandIcon
-} from "../chunk-GIHY37DH.js";
-import "../chunk-KDAWQGDC.js";
+} from "../chunk-L7R5VL4Y.js";
+import "../chunk-5SZFDTLP.js";
 export {
   BrandIcon
 };

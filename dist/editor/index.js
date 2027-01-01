@@ -6,7 +6,7 @@ import {
   pasteFragment,
   screenToWorld,
   zoomAt
-} from "../chunk-L23P5UR4.js";
+} from "../chunk-YGVRW75E.js";
 import {
   anchorFromPoint,
   anchorPoint,
@@ -16,7 +16,7 @@ import {
   isNodeLocked,
   relayoutScene,
   resolveDocument
-} from "../chunk-U66S46OO.js";
+} from "../chunk-CLVIQMKI.js";
 import "../chunk-HIRCZVXI.js";
 import "../chunk-HN2RGNDH.js";
 import "../chunk-UKKTZNGD.js";
@@ -30,11 +30,11 @@ import {
 import "../chunk-UHROM3FO.js";
 import {
   renderSceneMarkup
-} from "../chunk-S6PSHJSL.js";
+} from "../chunk-QMWIG5W3.js";
 import {
   nodeGeometry
 } from "../chunk-KKMUFXA6.js";
-import "../chunk-KDAWQGDC.js";
+import "../chunk-5SZFDTLP.js";
 import "../chunk-TGRGDAF2.js";
 
 // src/editor/index.tsx
