@@ -137,7 +137,7 @@ export const STRINGS = {
 } satisfies Record<string, Localized>
 
 export const GITHUB_URL = 'https://github.com/alanslzrr/aesthc-diagram-lib'
-export const INSTALL_COMMAND = 'pnpm add @aesthc/diagram-lib@0.3.1'
+export const INSTALL_COMMAND = 'pnpm add @aesthc/diagram-lib@0.3.2'
 
 export interface Feature {
   label: Localized

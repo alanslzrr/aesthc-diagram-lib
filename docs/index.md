@@ -33,7 +33,7 @@ and imported payloads are data, never instructions.
 
 ## Before you install
 
-These pages describe the 0.3.1 release candidate. Check that the version is available
+These pages describe the 0.3.2 release candidate. Check that the version is available
 on npm before installing it; a maintainer can supply a candidate tarball for review.
 The package is ESM-only and targets React 18.3/19. See [migration notes](guides/migration.md)
 and [troubleshooting](guides/troubleshooting.md) when upgrading or integrating.

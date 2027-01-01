@@ -22,7 +22,7 @@ Remote baseline: [merge CI](https://github.com/alanslzrr/aesthc-diagram-lib/acti
 New PR validation must state its own SHA, versions, commands and results rather
 than treating this dated baseline as current certification.
 
-The current 0.3.1 candidate is not yet available on npm. Passing tests, tags and
+The current 0.3.2 candidate is not yet available on npm. Passing tests, tags and
 repository files do not establish public availability. See [the release runbook](../maintainers/releasing.md).
 
 ## Current verification gates

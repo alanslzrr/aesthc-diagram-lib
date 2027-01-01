@@ -11,9 +11,9 @@ read the repository's root AGENTS.md. No plugin, skill, CLI or MCP server is nee
 
 1. Read the host project's instructions and existing dependency manifest. Do not
    replace its framework, package manager, styling system or build configuration.
-2. Check the installed version. These docs target 0.3.1. Do not assume that `main`
+2. Check the installed version. These docs target 0.3.2. Do not assume that `main`
    exports are available in an older installed package. Use version-matched docs.
-3. Install `@aesthc/diagram-lib@0.3.1` using the existing package manager after the
+3. Install `@aesthc/diagram-lib@0.3.2` using the existing package manager after the
    release is publicly available. This release candidate is not yet available on npm; no downloadable candidate
    is advertised here; never silently replace npm installation with copied sources.
 4. Follow [Getting started](../getting-started.md). Use a direct typed spec and

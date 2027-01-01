@@ -1,6 +1,6 @@
 # Entity relationship diagrams
 
-Version 0.3.1. The minimal spec below is validated and its complete React
+Version 0.3.2. The minimal spec below is validated and its complete React
 example is compiled against the package tarball. See [API](../api/index.md) for
 defaults, [React](../guides/react.md) for state/SSR and [Theming](../guides/theming.md)
 for required host variables. For richer localized examples use the public examples entrypoint.
