@@ -26,6 +26,21 @@
   --color-branch: var(--branch);
   --color-muted: var(--muted, var(--foreground));
   --color-muted-foreground: var(--muted-foreground, var(--foreground));
+  /* Without this scale Tailwind omits classes such as `px-4` or `text-xs`, and
+     hosts that do not run Tailwind get tooltips without padding. */
+  --spacing: 0.25rem;
+  --breakpoint-sm: 40rem;
+  --container-2xl: 42rem;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: calc(1 / 0.75);
+  --text-base: 1rem;
+  --text-base--line-height: 1.5;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: calc(1.75 / 1.125);
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --leading-tight: 1.25;
+  --leading-relaxed: 1.625;
   --font-display: var(--diagram-font-display, Geist, system-ui, sans-serif);
   --font-sans: var(--diagram-font-sans, Geist, system-ui, sans-serif);
   --font-mono: var(--diagram-font-mono, 'Geist Mono', ui-monospace, monospace);
@@ -33,7 +48,9 @@
 
 @custom-variant dark (&:is([data-theme='dark'] *));
 
-@source './**/*.{ts,tsx}';
+/* Only these components use the classes. Scanning the editor, viewer and export
+   code would turn words such as `filter` or `resize` into unused rules. */
+@source './{canvas,showcase}/*.tsx';
 
 /*
  * Glass tooltip surface. The compiled output is wrapped in the `diagram-lib`
