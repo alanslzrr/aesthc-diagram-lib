@@ -11,6 +11,7 @@ The package is ESM. Always use declared exports rather than internal files.
 | `/layouts`            | `layoutDiagram`, `layoutByType`, seven named layout functions                                                                                                         |
 | `/layouts/band`       | Dedicated band layout and canvas metrics                                                                                                                              |
 | `/registry`           | `registerDiagram`, `registerDiagrams`, `getDiagram`, `getDiagramEntry`, `getDiagramKeys`, `getDiagramVisuals`, `hasDiagram`                                           |
+| `/diagram`            | `Diagram`, `DiagramProps`, `DiagramTheme`; one spec to a finished diagram. Unreleased: not in 0.3.x                                                                   |
 | `/canvas`             | `DiagramCanvas`, `ArchitectureNodeIcon`, `DiagramCanvasProps`, `previewBounds`                                                                                        |
 | `/showcase`           | `DiagramShowcase`, `DiagramShowcaseProps`, `ShowcaseEntry`, `DEFAULT_SHOWCASE_ENTRIES`                                                                                |
 | `/examples`           | `EXAMPLE_DIAGRAMS`, `registerExampleDiagrams`, `ARCHITECTURE_EXAMPLES`, `ArchitectureExample`; compatibility: `CLOUD_ARCHITECTURE_SPEC`, `CLOUD_ARCHITECTURE_VISUALS` |
@@ -27,6 +28,27 @@ The package is ESM. Always use declared exports rather than internal files.
 | `/editor.css`         | Opt-in editor control styles; does not change legacy canvas styles                                                                                                    |
 | `/viewer.css`         | Opt-in viewer control styles for the read-only semantic surface                                                                                                       |
 | `/fonts/*`            | Packaged Geist Sans/Mono WOFF2 assets for same-origin loading and export embedding                                                                                    |
+
+## Diagram contract
+
+> Unreleased. `/diagram` is not part of the 0.3.x versions on npm.
+
+`<Diagram spec={spec} />` runs the layout, adds the colors and keeps the hover,
+focus and selection state. Only `spec` is required.
+
+| Prop                   | Default        | Purpose                                                                                                        |
+| ---------------------- | -------------- | -------------------------------------------------------------------------------------------------------------- |
+| `spec`                 | required       | Any of the seven types. Validate external data first                                                           |
+| `visuals`              | no icons       | Icons by node ID                                                                                               |
+| `theme`                | `'auto'`       | `'auto'`, `'light'`, `'dark'` or `'host'`. See [Theming](../guides/theming.md#colors-of-the-diagram-component) |
+| `fit`                  | `'natural'`    | `'natural'` scrolls wide diagrams sideways, `'contain'` shrinks them                                           |
+| `showGrid`             | `true`         | Dot grid behind the diagram                                                                                    |
+| `ariaLabel`            | `spec.caption` | Accessible name                                                                                                |
+| `onSelectedNodeChange` | none           | Receives the selected node ID, or `null` when the selection is cleared                                         |
+| `className`, `style`   | none           | Applied to the element around the SVG                                                                          |
+
+Keep `spec` outside the component or in `useMemo`: a new object runs the layout
+again. Use `DiagramCanvas` when your application must control the state.
 
 ## Canvas contract
 
@@ -116,6 +138,10 @@ subpaths are excluded; the stylesheet has no JavaScript symbols.
 ### @aesthc/diagram-lib
 
 `Adjacency`, `BAND_PITCH`, `BAND_X0`, `BandDiagramNode`, `BandDiagramSpec`, `CANVAS_BOTTOM_PAD`, `CANVAS_MIN_WIDTH`, `CANVAS_W`, `CARD_H_FULL`, `CARD_H_SLIM`, `CARD_PADDING_RIGHT`, `CARD_R`, `CARD_TEXT_X`, `CARD_W`, `CONTENT_TOP`, `CONTINUATION_LABEL_GAP`, `CONTINUATION_LABEL_OFFSET`, `CONTINUATION_LENGTH`, `CONTINUATION_PORT_INSET`, `ContinuationAnchor`, `ContinuationSide`, `DECISION_PILL_H`, `DECISION_PILL_R`, `DIMMED_OPACITY`, `DOT_R`, `DiagramBand`, `DiagramContinuation`, `DiagramDecision`, `DiagramDocument`, `DiagramEdge`, `DiagramFragment`, `DiagramLayout`, `DiagramNode`, `DiagramNodeShape`, `DiagramNodeTextAnchor`, `DiagramNodeVisual`, `DiagramRegistration`, `DiagramSpec`, `DiagramType`, `EDGE_STROKE_WIDTH`, `EdgeLabelPlacement`, `EdgeLane`, `EdgeVariant`, `ErDiagramSpec`, `ErEntity`, `ErRelation`, `FLOW_GAP_X`, `FLOW_GAP_Y`, `FlowchartDiagramSpec`, `GraphDiagramSpec`, `Highlight`, `LABEL_CHAR_WIDTH`, `LABEL_EDGE_GAP`, `LABEL_HORIZONTAL_PADDING`, `LANE_R`, `LIFELINE_TOP`, `LegacyBandSpec`, `LocalizedDiagram`, `MESSAGE_PITCH`, `NODE_ICON_SIZE`, `NodePort`, `NodeWeight`, `PILL_H`, `PILL_R`, `PlacedContainer`, `PlacedContinuation`, `PlacedDecision`, `PlacedEdge`, `PlacedLifeline`, `PlacedNode`, `PortSide`, `RegistryEntry`, `SIDE_LANE_GAP`, `SLOT_PITCH`, `SWIMLANE_HEADER_W`, `SWIMLANE_PAD`, `SWIMLANE_ROW_PAD`, `SemanticNodeIconKey`, `SequenceDiagramSpec`, `SequenceMessage`, `SequenceParticipant`, `StateMachineDiagramSpec`, `StateMachineState`, `StateTransition`, `SvglNodeIconKey`, `SwimlaneDiagramSpec`, `SwimlaneLane`, `TIMELINE_ALT_OFFSET`, `TIMELINE_EVENT_GAP`, `TableField`, `ThesvgNodeIconKey`, `TimelineDiagramSpec`, `TimelineEvent`, `buildAdjacency`, `connectY`, `connectedIds`, `diagramEdges`, `edgeId`, `getDiagram`, `getDiagramEntry`, `getDiagramKeys`, `getDiagramVisuals`, `hasDiagram`, `identifyEdges`, `isMutedNode`, `labelPillWidth`, `nodeHeight`, `nodePorts`, `registerDiagram`, `registerDiagrams`, `roundedPolyline`, `splitBackEdges`
+
+### /diagram
+
+`Diagram`, `DiagramProps`, `DiagramTheme`
 
 ### /canvas
 

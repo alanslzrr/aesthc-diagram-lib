@@ -20,6 +20,7 @@ Fixed the full-scope audit findings. Highlights:
 
 ### Added
 
+- `/diagram` exports `Diagram`: `<Diagram spec={spec} />` draws a complete diagram. It includes the layout, light and dark colors, tooltips, highlighting, selection and sideways scrolling. Its colors do not reach the rest of the page.
 - Dedicated `/playground.html` editable workspace backed by the public editor store: one session per example (history, dirty baseline, selection and drafts survive switching), visual selection and movement, label editing, connections, undo/redo, contextual inspector, JSON panel, confirmed JSON import/export and a host theme control separate from the document appearance.
 - Documentation navigation grouped by task (Start, Diagrams, Editor, Viewer, Export & sharing, Extending, Reference, Maintainers) with direct playground and studio links and a Copy Markdown page action.
 

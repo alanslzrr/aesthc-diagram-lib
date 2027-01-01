@@ -84,6 +84,29 @@ branch edges and tooltips. Decorative edge colors and text may need different in
 values. Do not reduce the complete SVG to illegible text just to fit mobile width;
 wrap it in a labelled, keyboard-focusable horizontal scroll region.
 
+### Colors of the Diagram component
+
+> Unreleased. `/diagram` is not part of the 0.3.x versions on npm.
+
+`Diagram` brings the colors of the block above, so the page does not need to define
+them. They reach the component and its tooltips, and nothing else on the page.
+
+- `theme="auto"`, the default, is light. It is dark inside an element with
+  `data-theme="dark"` or the class `dark`. It does not follow the operating system
+  by itself. Put the attribute or class on the document root, because tooltips
+  render in `document.body`.
+- `theme="light"` and `theme="dark"` ignore the page.
+- `theme="host"` adds no colors and uses the variables of your page, as
+  `DiagramCanvas` does.
+
+Change individual colors outside any cascade layer:
+
+```css
+[data-diagram-theme] {
+  --cobalt: #7c3aed;
+}
+```
+
 ### Detail on light surfaces
 
 The example light palette uses white and near-black surfaces with Vercel-blue
