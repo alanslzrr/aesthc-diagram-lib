@@ -255,6 +255,7 @@ function Minimap({
     const width = 180;
     return layoutWidth > 0 ? width / layoutWidth : 1;
   }, [layoutWidth]);
+  const html = useMemo2(() => ({ __html: svg }), [svg]);
   const viewport = {
     left: (camera.x - viewWorldSize.width / 2) * scale,
     top: (camera.y - viewWorldSize.height / 2) * scale,
@@ -290,7 +291,7 @@ function Minimap({
           {
             className: "adl-viewer-minimap-svg",
             style: { width: layoutWidth * scale, height: layoutHeight * scale },
-            dangerouslySetInnerHTML: { __html: svg }
+            dangerouslySetInnerHTML: html
           }
         ),
         /* @__PURE__ */ jsx4(
@@ -1140,6 +1141,8 @@ function DiagramViewer({
     if (!proxyMarkup) return "";
     return `<svg class="adl-viewer-proxy-layer" viewBox="0 0 ${scene.ok ? scene.value.layout.width : 1} ${scene.ok ? scene.value.layout.height : 1}" aria-hidden="true">${proxyMarkup}</svg>`;
   }, [proxyMarkup, scene]);
+  const stageHtml = useMemo3(() => ({ __html: svg }), [svg]);
+  const overlayHtml = useMemo3(() => ({ __html: overlayMarkup }), [overlayMarkup]);
   return /* @__PURE__ */ jsxs6(
     "section",
     {
@@ -1399,7 +1402,7 @@ function DiagramViewer({
                           transform: stageTransform,
                           transformOrigin: "0 0"
                         },
-                        dangerouslySetInnerHTML: { __html: svg }
+                        dangerouslySetInnerHTML: stageHtml
                       }
                     ) : /* @__PURE__ */ jsx5("p", { className: "adl-viewer-note", role: "alert", children: scene.diagnostics.map((diagnostic) => diagnostic.code).join(", ") }),
                     scene.ok && collapse && /* @__PURE__ */ jsx5(
@@ -1407,7 +1410,7 @@ function DiagramViewer({
                       {
                         className: "adl-viewer-overlay",
                         style: { transform: stageTransform, transformOrigin: "0 0" },
-                        dangerouslySetInnerHTML: { __html: overlayMarkup }
+                        dangerouslySetInnerHTML: overlayHtml
                       }
                     )
                   ]
