@@ -12,7 +12,7 @@ localized data, controlled interaction and host-defined themes.
 Release candidate—not yet available on npm. The command below is for the future release, not a working installation today.
 
 ```bash
-npm install @aesthc/diagram-lib@0.3.0
+npm install @aesthc/diagram-lib@0.3.1
 ```
 
 React `^18.3.1 || ^19.0.0`, ESM and Node 20.19+ are declared targets; see the [support matrix](https://alanslzrr.github.io/aesthc-diagram-lib/docs/guides/support/).

@@ -71,7 +71,7 @@ test('search supports keyboard navigation, empty results and versioned pages', a
   await expect(page.locator('.search-results a').first()).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(page).not.toHaveURL(/\/docs\/$/)
-  await page.goto('/versions/0.3.0/docs/')
+  await page.goto('/versions/0.3.1/docs/')
   await page.keyboard.press('Control+k')
   await page.getByRole('searchbox').fill('sequence')
   await expect(page.locator('.search-results a').first()).toHaveAttribute(
@@ -88,7 +88,7 @@ test('package manager preference is shared with playground and survives invalid 
   await page.goto('/docs/getting-started/')
   const install = page.locator('[data-package-command]').first()
   await install.getByRole('button', { name: 'pnpm', exact: true }).click()
-  await expect(install.locator('code')).toHaveText('pnpm add @aesthc/diagram-lib@0.3.0')
+  await expect(install.locator('code')).toHaveText('pnpm add @aesthc/diagram-lib@0.3.1')
   await page.reload()
   await expect(install.getByRole('button', { name: 'pnpm', exact: true })).toHaveAttribute(
     'aria-pressed',
@@ -103,10 +103,10 @@ test('package manager preference is shared with playground and survives invalid 
   for (const radius of radii) expect(radius).toBeGreaterThanOrEqual(4)
   for (const radius of radii) expect(radius).toBeLessThanOrEqual(8)
   const hero = page.getByRole('region', { name: 'Install package', exact: true })
-  await expect(hero.locator('code')).toHaveText('pnpm add @aesthc/diagram-lib@0.3.0')
+  await expect(hero.locator('code')).toHaveText('pnpm add @aesthc/diagram-lib@0.3.1')
   await hero.getByRole('button', { name: 'bun', exact: true }).click()
   await page.goto('/docs/getting-started/')
-  await expect(install.locator('code')).toHaveText('bun add @aesthc/diagram-lib@0.3.0')
+  await expect(install.locator('code')).toHaveText('bun add @aesthc/diagram-lib@0.3.1')
   await page.evaluate(() => localStorage.setItem('adl-package-manager', 'invalid'))
   await page.reload()
   await expect(install.getByRole('button', { name: 'npm', exact: true })).toHaveAttribute(
@@ -128,7 +128,7 @@ test('copy uses the selected command and provides real clipboard feedback', asyn
   await install.locator('[data-copy-code]').click()
   await expect(install.locator('[data-copy-code]')).toContainText('Copied')
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-    'yarn add @aesthc/diagram-lib@0.3.0',
+    'yarn add @aesthc/diagram-lib@0.3.1',
   )
   await page.goto('/agents/')
   await page.locator('[data-copy-agent]').click()

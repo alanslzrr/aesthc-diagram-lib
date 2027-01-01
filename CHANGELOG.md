@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.1] - 2027-01-01
+
+### Fixed
+
+- Draw the `openai`, `mcp` and `openrouter` node icons and `BrandIcon` marks with the colors of their source artwork. Since 0.3.0 their themed variants were invisible on the canvas, and exports drew `mcp` and `openrouter` in black on the dark theme.
+
 ## [0.3.0] - 2026-09-26
 
 Release candidate. Public npm availability is verified only after an authorized
