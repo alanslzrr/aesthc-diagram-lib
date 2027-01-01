@@ -2,9 +2,10 @@
 import {
   registerExampleDiagrams
 } from "../chunk-LALSN5FV.js";
+import "../chunk-VUO7Z5DL.js";
 import {
   DiagramCanvas
-} from "../chunk-3BEE3DQ4.js";
+} from "../chunk-5JVFHWQP.js";
 import "../chunk-L7R5VL4Y.js";
 import "../chunk-IDNRW7UP.js";
 import {

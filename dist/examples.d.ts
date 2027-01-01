@@ -1,4 +1,4 @@
-import { B as BandDiagramSpec, l as DiagramNodeVisual, m as DiagramRegistration } from './layout-I4Uf0dRt.js';
+import { B as BandDiagramSpec, a as DiagramNodeVisual, m as DiagramRegistration } from './layout-CnJdP6Oj.js';
 import './theme.js';
 
 type Locale = 'en' | 'es';

@@ -1,4 +1,4 @@
-import { h as Diagnostic, R as ResolveRendererRegistry, i as DiagramDocument, j as Result } from './layout-I4Uf0dRt.js';
+import { i as Diagnostic, R as ResolveRendererRegistry, j as DiagramDocument, k as Result } from './layout-CnJdP6Oj.js';
 
 interface PortableFontOptions {
     fonts?: {
