@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Locator, type Page } from '@playwright/test'
 
 const palette = {
   background: '#e9eef4',
@@ -97,6 +97,36 @@ test('dragging moves the diagram exactly as far as the pointer at any zoom', asy
     expect(after.x - before.x).toBeCloseTo(-60, 0)
     expect(after.y - before.y).toBeCloseTo(40, 0)
   }
+})
+
+test('a collapsed relation joins the borders of its group and its outside card', async ({
+  page,
+}) => {
+  await open(page)
+  await page.getByLabel('Collapse group').selectOption({ label: 'Group' })
+  const pill = page.locator('.adl-viewer-proxy rect')
+  await expect(pill).toBeVisible()
+  const box = (locator: Locator) =>
+    locator.evaluate((element) => {
+      const { left, right, top, bottom } = element.getBoundingClientRect()
+      return { left, right, top, bottom }
+    })
+  const stage = page.locator('.adl-viewer-stage')
+  const card = await box(stage.locator('[data-node-id="b"] [data-node-surface]'))
+  const group = await box(
+    stage.locator('g:has(> text)', { hasText: 'GROUP' }).last().locator('> rect'),
+  )
+  const line = await box(page.locator('.adl-viewer-proxy line'))
+  const label = await box(pill)
+  // Firefox counts half of the border stroke in the box.
+  const gap = (a: number, b: number) => Math.abs(a - b)
+  expect(gap(line.left, group.right)).toBeLessThanOrEqual(1)
+  expect(gap(line.right, card.left)).toBeLessThanOrEqual(1)
+  for (const y of [line.top, line.bottom]) {
+    expect(y).toBeGreaterThan(card.top)
+    expect(y).toBeLessThan(card.bottom)
+  }
+  expect(gap((label.left + label.right) / 2, group.right)).toBeLessThanOrEqual(1)
 })
 
 test('collapsed relations follow the diagram while it is dragged', async ({ page }) => {
