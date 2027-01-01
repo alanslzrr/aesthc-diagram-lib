@@ -57,6 +57,7 @@ export function DiagramViewer({ document, locale = 'en', className }: DiagramVie
   const [camera, setCamera] = useState<Viewport>({ x: 0, y: 0, zoom: 1 })
   const [viewSize, setViewSize] = useState({ width: 960, height: 420 })
   const canvasHost = useRef<HTMLDivElement>(null)
+  const pan = useRef<{ pointer: number; x: number; y: number; camera: Viewport } | null>(null)
   const collapseSelect = useRef<HTMLSelectElement>(null)
   const presentTrigger = useRef<HTMLButtonElement>(null)
   const [lens, setLens] = useState<ViewerLens>({})
@@ -398,22 +399,31 @@ export function DiagramViewer({ document, locale = 'en', className }: DiagramVie
       zoom: Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, current.zoom * factor)),
     }))
   }
-  function panTo(event: ReactPointerEvent<HTMLDivElement>) {
-    const host = canvasHost.current
-    if (!host || !scene.ok) return
-    const rect = host.getBoundingClientRect()
-    const dx = event.clientX - rect.left - rect.width / 2
-    const dy = event.clientY - rect.top - rect.height / 2
-    setCamera((current) => ({
-      x: current.x - dx / current.zoom,
-      y: current.y - dy / current.zoom,
-      zoom: current.zoom,
-    }))
+  function startPan(event: ReactPointerEvent<HTMLDivElement>) {
+    if (event.button !== 0 || pan.current || !scene.ok) return
+    pan.current = { pointer: event.pointerId, x: event.clientX, y: event.clientY, camera }
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+  /** Keeps the grabbed point under the pointer: displacement is always measured
+   * from where the drag started, never added again on each event. */
+  function movePan(event: ReactPointerEvent<HTMLDivElement>) {
+    const start = pan.current
+    if (start?.pointer !== event.pointerId) return
+    setCamera({
+      x: start.camera.x - (event.clientX - start.x) / start.camera.zoom,
+      y: start.camera.y - (event.clientY - start.y) / start.camera.zoom,
+      zoom: start.camera.zoom,
+    })
+  }
+  function endPan(event: ReactPointerEvent<HTMLDivElement>) {
+    if (pan.current?.pointer === event.pointerId) pan.current = null
   }
   const viewWorldSize = {
     width: viewSize.width / camera.zoom,
     height: viewSize.height / camera.zoom,
   }
+  // Center the camera in the viewport: screen = origin + (world - camera) * zoom.
+  const stageTransform = `translate(${viewSize.width / 2 - camera.x * camera.zoom}px, ${viewSize.height / 2 - camera.y * camera.zoom}px) scale(${camera.zoom})`
   const proxyMarkup = useMemo(() => {
     if (!collapse || !scene.ok) return ''
     const theme = document.presentation.theme[document.presentation.theme.mode]
@@ -615,14 +625,11 @@ export function DiagramViewer({ document, locale = 'en', className }: DiagramVie
           className="adl-viewer-canvas"
           role="img"
           aria-label={document.spec.caption}
-          onPointerDown={(event) => {
-            if (event.target !== event.currentTarget) return
-            ;(event.currentTarget as HTMLDivElement).setPointerCapture(event.pointerId)
-          }}
-          onPointerMove={(event) => {
-            if (event.buttons !== 1 || event.target !== event.currentTarget) return
-            panTo(event)
-          }}
+          onPointerDown={startPan}
+          onPointerMove={movePan}
+          onPointerUp={endPan}
+          onPointerCancel={endPan}
+          onLostPointerCapture={endPan}
         >
           {scene.ok ? (
             <div
@@ -630,7 +637,7 @@ export function DiagramViewer({ document, locale = 'en', className }: DiagramVie
               style={{
                 width: scene.value.layout.width,
                 height: scene.value.layout.height,
-                transform: `translate(${camera.x - viewWorldSize.width / 2}px, ${camera.y - viewWorldSize.height / 2}px) scale(${camera.zoom})`,
+                transform: stageTransform,
                 transformOrigin: '0 0',
               }}
               dangerouslySetInnerHTML={{ __html: svg }}
@@ -643,6 +650,7 @@ export function DiagramViewer({ document, locale = 'en', className }: DiagramVie
           {scene.ok && collapse && (
             <div
               className="adl-viewer-overlay"
+              style={{ transform: stageTransform, transformOrigin: '0 0' }}
               dangerouslySetInnerHTML={{ __html: overlayMarkup }}
             />
           )}
