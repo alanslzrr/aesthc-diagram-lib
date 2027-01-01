@@ -25,6 +25,7 @@ Fixed the full-scope audit findings. Highlights:
 
 ### Changed
 
+- The package no longer depends on `tailwind-merge` and `clsx`. Only the node tooltip used them, and its classes are now written out. Pages that draw diagrams load about 8 KB less compressed JavaScript.
 - `DiagramCanvas` gained optional `showGrid`, `fit` and `view` presentation props and `/canvas` exports `previewBounds`; the API page and migration guide document the defaults, scope and host legibility responsibility.
 
 - Rebuilt the landing composition: two-column hero (copy, primary/secondary CTAs, installation) with the diagram preview beside it, a compact “Seven layouts” gallery of thumbnail cards, and the full spec/code panels reserved for `?only=`. Presentation assets (hero previews, README gallery, OG image) regenerated with the Vercel palette.

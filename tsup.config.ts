@@ -39,8 +39,6 @@ export default defineConfig({
     'react-dom/server',
     '@phosphor-icons/react',
     '@radix-ui/react-tooltip',
-    'clsx',
-    'tailwind-merge',
   ],
   outExtension: () => ({ js: '.js' }),
 })
