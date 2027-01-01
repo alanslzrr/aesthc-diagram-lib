@@ -5,7 +5,7 @@ import {
   getAdapter,
   pruneReferences,
   resolveDocument
-} from "./chunk-KAZF2CBS.js";
+} from "./chunk-6PZLJRA4.js";
 import {
   serializeDocument
 } from "./chunk-3MHLUDWC.js";
