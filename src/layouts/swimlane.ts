@@ -44,7 +44,8 @@ interface Run {
   side: TrackSide
   x0: number
   x1: number
-  labelX: number
+  /** Half the width it occupies, whichever is wider: the line or its label. */
+  reach: number
   track: number
 }
 interface Route {
@@ -52,6 +53,7 @@ interface Route {
   to: { side: PortSide; x: number }
   runs: Run[]
 }
+const labelXOf = (run: Run): number => (run.x0 + run.x1) / 2
 /** Lane growth for its tracks; the row padding already holds part of the first. */
 const trackReserve = (count: number): number => (count > 0 ? count * TRACK_STEP - 8 : 0)
 
@@ -281,7 +283,6 @@ function planRoutes(
     return (side === 'top' ? cell[0] : cell[cell.length - 1]) === id
   }
   const centerOf = (column: number) => xForColumn(column) + CARD_W / 2
-  const gapCenter = (column: number) => xForColumn(column) + CARD_W + NODE_GAP / 2
 
   // Vertical runs use the gaps between columns, which are free in every lane.
   const gapUse = new Map<string, number>()
@@ -293,23 +294,10 @@ function planRoutes(
     return towards > 0 ? xForColumn(gap + 1) - inset : xForColumn(gap) + CARD_W + inset
   }
 
-  const runs: Array<Run & { half: number }> = []
-  const addRun = (edge: DiagramEdge, lane: number, side: TrackSide, a: number, b: number): Run => {
-    const middle = (a + b) / 2
-    // Cards enter tracks at their centre, so a label over a gap stays clear of them.
-    const centers = [...new Set(columnOf.values())]
-      .map(gapCenter)
-      .filter((x) => x > Math.min(a, b) && x < Math.max(a, b))
-      .sort((left, right) => Math.abs(left - middle) - Math.abs(right - middle) || left - right)
-    const run = {
-      lane,
-      side,
-      x0: a,
-      x1: b,
-      labelX: centers[0] ?? middle,
-      track: 0,
-      half: edge.label ? labelPillWidth(edge.label) / 2 : 0,
-    }
+  const runs: Run[] = []
+  const addRun = (edge: DiagramEdge, lane: number, side: TrackSide, x0: number, x1: number) => {
+    const reach = Math.max(Math.abs(x1 - x0), edge.label ? labelPillWidth(edge.label) : 0) / 2
+    const run: Run = { lane, side, x0, x1, reach, track: 0 }
     runs.push(run)
     return run
   }
@@ -337,11 +325,12 @@ function planRoutes(
     if (!isBack && !isBlocked(from, to, (lane, column) => cells.has(cellKey(lane, column))))
       continue
 
+    const sameLane = from.lane === to.lane
     const direction = isBack ? -1 : 1
     const targetGap = isBack ? to.column : to.column - 1
     let fromTrack: TrackSide
     let toTrack: TrackSide
-    if (from.lane === to.lane) {
+    if (sameLane) {
       const sides: TrackSide[] = isBack ? ['top', 'bottom'] : ['bottom', 'top']
       fromTrack = toTrack =
         sides.find((side) => isOuter(edge.from, side) && isOuter(edge.to, side)) ?? sides[0]
@@ -357,49 +346,41 @@ function planRoutes(
           x: gapX(isBack ? from.column - 1 : from.column, isBack ? 1 : -1),
         }
     const enclosed = !isOuter(edge.to, toTrack)
-    const entryX = gapX(targetGap, direction)
+    const entryX = enclosed || !sameLane ? gapX(targetGap, direction) : 0
     const end = enclosed
       ? { side: (isBack ? 'right' : 'left') as PortSide, x: entryX }
       : { side: toTrack, x: centerOf(to.column) }
     routes.set(edge, {
       from: start,
       to: end,
-      runs:
-        from.lane === to.lane
-          ? [addRun(edge, from.lane, fromTrack, start.x, end.x)]
-          : [
-              addRun(edge, from.lane, fromTrack, start.x, entryX),
-              ...(enclosed ? [] : [addRun(edge, to.lane, toTrack, entryX, end.x)]),
-            ],
+      runs: sameLane
+        ? [addRun(edge, from.lane, fromTrack, start.x, end.x)]
+        : [
+            addRun(edge, from.lane, fromTrack, start.x, entryX),
+            ...(enclosed ? [] : [addRun(edge, to.lane, toTrack, entryX, end.x)]),
+          ],
     })
   }
 
   // Short runs stay next to the cards, so the edges around them do not cross.
-  const counts = new Map<string, number>()
-  const placed: typeof runs = []
-  const span = (run: Run) => Math.abs(run.x1 - run.x0)
-  const low = (run: (typeof runs)[number]) => Math.min(run.x0, run.x1, run.labelX - run.half)
-  const high = (run: (typeof runs)[number]) => Math.max(run.x0, run.x1, run.labelX + run.half)
-  for (const run of [...runs].sort((a, b) => span(a) - span(b))) {
-    const taken = new Set(
-      placed
-        .filter(
-          (other) =>
-            other.lane === run.lane &&
-            other.side === run.side &&
-            low(other) < high(run) + LOOP_X &&
-            high(other) > low(run) - LOOP_X,
-        )
-        .map((other) => other.track),
-    )
-    while (taken.has(run.track)) run.track += 1
+  const placed: Run[] = []
+  for (const run of [...runs].sort((a, b) => a.reach - b.reach)) {
+    const collides = (other: Run) =>
+      run.lane === other.lane &&
+      run.side === other.side &&
+      run.track === other.track &&
+      Math.abs(labelXOf(run) - labelXOf(other)) < run.reach + other.reach + LOOP_X
+    while (placed.some(collides)) run.track += 1
     placed.push(run)
-    const key = `${run.lane}:${run.side}`
-    counts.set(key, Math.max(counts.get(key) ?? 0, run.track + 1))
   }
   return {
     routes,
-    trackCount: (lane: number, side: TrackSide) => counts.get(`${lane}:${side}`) ?? 0,
+    trackCount: (lane: number, side: TrackSide) =>
+      runs.reduce(
+        (count, run) =>
+          run.lane === lane && run.side === side ? Math.max(count, run.track + 1) : count,
+        0,
+      ),
   }
 }
 
@@ -439,12 +420,10 @@ function routedShape(route: Route, from: PlacedNode, to: PlacedNode, trackY: (ru
   }
   add(route.to.x, end[1])
   add(...end)
-  const labelled = [...route.runs].sort(
-    (a, b) => Math.abs(b.x1 - b.x0) - Math.abs(a.x1 - a.x0),
-  )[0] as Run | undefined
+  const labelled = [...route.runs].sort((a, b) => b.reach - a.reach)[0] as Run | undefined
   return {
     d: roundedPolyline(points, LANE_R),
-    labelX: labelled?.labelX ?? (route.from.x + route.to.x) / 2,
+    labelX: labelled ? labelXOf(labelled) : (route.from.x + route.to.x) / 2,
     labelY: labelled ? trackY(labelled) : end[1] - STACK_GAP / 2,
     startX: start[0],
     startY: start[1],
@@ -490,13 +469,7 @@ function settleTrackLabels(edges: PlacedEdge[]): void {
   for (const edge of edges) if (edge.label && !edge.routePoints) labels.set(edge, pill(edge))
   for (const edge of edges) {
     if (!edge.label || !edge.routePoints) continue
-    const run = linesOf(edge).find(
-      (line) =>
-        line.y0 < edge.labelY &&
-        line.y1 > edge.labelY &&
-        line.x0 <= edge.labelX &&
-        line.x1 >= edge.labelX,
-    )
+    const run = linesOf(edge).find((line) => hits(line, pill(edge)) && line.x1 - line.x0 > 2)
     const others = edges.filter((other) => other !== edge).flatMap(linesOf)
     const isFree = (x: number, obstacles: Box[]) =>
       !obstacles.some((obstacle) => hits(pill(edge, x), obstacle))

@@ -8,7 +8,7 @@ import {
   getAdapter,
   pruneReferences,
   resolveDocument
-} from "./chunk-QPU4TRSX.js";
+} from "./chunk-ETOVR7LU.js";
 import {
   serializeDocument
 } from "./chunk-UKKTZNGD.js";

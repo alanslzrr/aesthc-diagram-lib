@@ -4,7 +4,7 @@ import {
 } from "../chunk-LALSN5FV.js";
 import {
   DiagramCanvas
-} from "../chunk-ELK3O2YV.js";
+} from "../chunk-3BEE3DQ4.js";
 import "../chunk-L7R5VL4Y.js";
 import "../chunk-IDNRW7UP.js";
 import {
@@ -14,7 +14,7 @@ import {
 import "../chunk-6F4PWJZI.js";
 import {
   layoutDiagram
-} from "../chunk-WY57P4RT.js";
+} from "../chunk-UHA2BW54.js";
 import "../chunk-HN2RGNDH.js";
 import {
   buildAdjacency,
