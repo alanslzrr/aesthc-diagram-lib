@@ -232,18 +232,17 @@ export function createAutosave(
   let token = options.token,
     timer: ReturnType<typeof setTimeout> | undefined,
     disposed = false,
-    saving = false,
     blocked = false,
-    pending: DiagramDocument | undefined
+    pending: DiagramDocument | undefined,
+    active: Promise<void> | undefined
   const controller = new AbortController()
   const publish = (state: AutosaveState) => {
     if (!disposed) options.onState?.(state)
   }
-  async function flush() {
-    if (disposed || blocked || saving || !pending) return
+  async function savePending() {
     const document = pending
+    if (!document) return
     pending = undefined
-    saving = true
     publish({ status: 'saving' })
     try {
       const result = await adapter.save(options.key, document, token, controller.signal)
@@ -259,9 +258,16 @@ export function createAutosave(
     } catch {
       blocked = true
       publish({ status: 'unavailable', reason: 'unknown' })
-    } finally {
-      saving = false
-      if (!disposed && !blocked && pending) void flush()
+    }
+  }
+  /** Saves one document at a time and settles only when nothing is left to
+   * save, including a save that was already running. */
+  async function drain() {
+    while (!disposed && !blocked && (active || pending)) {
+      active ??= savePending().finally(() => {
+        active = undefined
+      })
+      await active
     }
   }
   const unsubscribe = store.onCommit((result) => {
@@ -270,20 +276,26 @@ export function createAutosave(
     if (timer) clearTimeout(timer)
     timer = setTimeout(() => {
       timer = undefined
-      void flush()
+      void drain()
     }, options.delay ?? 750)
   })
   return {
+    /** Resolves once every change made before the call is stored, or once
+     * saving is blocked by a conflict or an unavailable storage (`onState`). */
     async flush() {
       if (timer) clearTimeout(timer)
       timer = undefined
-      await flush()
+      await drain()
+      if (disposed || blocked || !store.getSnapshot().dirty) return
+      // Changes committed before autosave was created never reached `onCommit`.
+      pending = structuredClone(store.getSnapshot().document)
+      await drain()
     },
     retry(nextToken = token) {
       token = nextToken
       blocked = false
       pending = structuredClone(store.getSnapshot().document)
-      void flush()
+      void drain()
     },
     isCurrent(document: DiagramDocument) {
       return canonicalizeContent(document) === canonicalizeContent(store.getSnapshot().document)

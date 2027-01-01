@@ -52,6 +52,90 @@ describe('persistence with explicit concurrency tokens', () => {
     vi.useRealTimers()
   })
 })
+describe('autosave flush', () => {
+  const edit = (s: ReturnType<typeof createEditorStore>, x: number) =>
+    s.dispatch({
+      id: `m-${x}`,
+      label: 'move',
+      expectedRevision: s.getSnapshot().document.revision,
+      commands: [{ type: 'nodes.move', positions: { a: { x, y: 0 } } }],
+    })
+  const open = () =>
+    createEditorStore({ document: doc(), permissions: { edit: true, save: true, export: true } })
+  /** A backend that answers later and honours the abort sent by `dispose`. */
+  function slowStorage() {
+    const memory = createMemoryStorage()
+    const adapter: StorageAdapter = {
+      ...memory,
+      async save(key, document, token, signal) {
+        await new Promise((resolve) => setTimeout(resolve, 15))
+        if (signal?.aborted) return { status: 'unavailable', reason: 'aborted' }
+        return memory.save(key, document, token, signal)
+      },
+    }
+    return { adapter, memory }
+  }
+  const storedX = async (memory: StorageAdapter) => {
+    const loaded = await memory.load('d')
+    return loaded.ok ? loaded.value?.document.scene.nodes.a?.x : undefined
+  }
+
+  it('waits for the running save and stores the edits made meanwhile', async () => {
+    const { adapter, memory } = slowStorage()
+    const s = open()
+    const autosave = createAutosave(s, adapter, { key: 'd', token: null, delay: 0 })
+    edit(s, 100)
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    edit(s, 200)
+    await autosave.flush()
+    expect(s.getSnapshot().dirty).toBe(false)
+    autosave.dispose()
+    s.dispose()
+    expect(await storedX(memory)).toBe(200)
+  })
+  it('waits for the running save when no later edit exists', async () => {
+    const { adapter, memory } = slowStorage()
+    const s = open()
+    const autosave = createAutosave(s, adapter, { key: 'd', token: null, delay: 0 })
+    edit(s, 100)
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    await autosave.flush()
+    autosave.dispose()
+    expect(await storedX(memory)).toBe(100)
+    s.dispose()
+  })
+  it('stores a document that was already edited before autosave started', async () => {
+    const memory = createMemoryStorage()
+    const s = open()
+    edit(s, 300)
+    const autosave = createAutosave(s, memory, { key: 'd', token: null })
+    await autosave.flush()
+    expect(s.getSnapshot().dirty).toBe(false)
+    expect(await storedX(memory)).toBe(300)
+    autosave.dispose()
+    s.dispose()
+  })
+  it('settles without retrying when the storage reports a conflict', async () => {
+    const memory = createMemoryStorage()
+    await memory.save('d', doc(), null)
+    const save = vi.spyOn(memory, 'save')
+    const s = open()
+    const states: string[] = []
+    const autosave = createAutosave(s, memory, {
+      key: 'd',
+      token: 'outdated',
+      onState: (state) => states.push(state.status),
+    })
+    edit(s, 400)
+    await autosave.flush()
+    await autosave.flush()
+    expect(save).toHaveBeenCalledTimes(1)
+    expect(states).toEqual(['saving', 'conflict'])
+    expect(s.getSnapshot().dirty).toBe(true)
+    autosave.dispose()
+    s.dispose()
+  })
+})
 describe('storage quarantine', () => {
   it('purges a key without validation so corrupt payloads can be discarded', async () => {
     const memory = createMemoryStorage()
