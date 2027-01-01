@@ -5,7 +5,7 @@ import {
 import {
   brandIcons,
   scopeIconMarkup
-} from "./chunk-KDAWQGDC.js";
+} from "./chunk-5SZFDTLP.js";
 import {
   CARD_R,
   DECISION_PILL_H,

@@ -5,7 +5,7 @@ import {
   getAdapter,
   pruneReferences,
   resolveDocument
-} from "./chunk-AVTVKBIV.js";
+} from "./chunk-UOVFPUUE.js";
 import {
   serializeDocument
 } from "./chunk-3MHLUDWC.js";
@@ -22,7 +22,7 @@ import {
   escapeXml,
   renderSceneMarkup,
   renderSvg
-} from "./chunk-3I2A4V6U.js";
+} from "./chunk-3GBZW576.js";
 
 // src/export/raster.ts
 async function rasterizeSvg(svg, mime, width, height, signal) {

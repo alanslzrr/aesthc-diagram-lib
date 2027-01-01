@@ -4,8 +4,8 @@ import {
 } from "../chunk-LALSN5FV.js";
 import {
   DiagramCanvas
-} from "../chunk-2KO3OO4C.js";
-import "../chunk-GIHY37DH.js";
+} from "../chunk-6G2DNS3Y.js";
+import "../chunk-L7R5VL4Y.js";
 import "../chunk-IDNRW7UP.js";
 import {
   getDiagram,
@@ -22,7 +22,7 @@ import {
   diagramEdges
 } from "../chunk-QVERY2JP.js";
 import "../chunk-YKPE23VO.js";
-import "../chunk-KDAWQGDC.js";
+import "../chunk-5SZFDTLP.js";
 import "../chunk-TVEV5XLW.js";
 
 // src/showcase/Showcase.tsx

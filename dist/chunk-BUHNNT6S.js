@@ -3,7 +3,7 @@ import {
   getAdapter,
   pruneReferences,
   resolveDocument
-} from "./chunk-AVTVKBIV.js";
+} from "./chunk-UOVFPUUE.js";
 import {
   canonicalizeContent,
   importDocument
