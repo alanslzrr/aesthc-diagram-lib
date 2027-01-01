@@ -80,6 +80,7 @@ Fixed the full-scope audit findings. Highlights:
 - Save every pending edit when autosave is flushed. `flush()` now waits for a save in progress, stores edits made during it and stores a document that was edited before autosave started.
 - Move the viewer's diagram with the pointer. Dragging threw the diagram out of view, did not start over the diagram itself and did not work by touch. The camera, the collapsed relations and the minimap now share one position.
 - Move the viewer's diagram and minimap without inserting their markup again on every pointer move. With React 19 each step parsed the whole diagram.
+- Show the relations of a collapsed group in the viewer. Their labels and dashed lines were never painted, in any browser.
 - Keep the rest of the editor canvas clickable after Escape or a second finger cancels a drag.
 - Draw arrowheads in Safari for the editor, the viewer and exported files.
 - Show highlighted routes in the viewer, `renderSvg`, query exports and story videos.

@@ -200,6 +200,10 @@
   pointer-events: none;
   transform: translate(0, 0) scale(1);
 }
+.adl-viewer-overlay svg {
+  display: block;
+  max-width: none;
+}
 .adl-viewer-proxy {
   pointer-events: none;
 }
