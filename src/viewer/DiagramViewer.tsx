@@ -55,7 +55,7 @@ function borderPoint(box: Box, other: Box) {
   return { x: x + dx * ratio, y: y + dy * ratio }
 }
 const PROXY_LABEL_HEIGHT = 18
-/** A 9px monospaced ID with its padding. */
+/** A 9px monospaced ID with its padding, for relations without a label. */
 const proxyLabelWidth = (id: string) => Math.max(36, id.length * 5.4 + 14)
 /** Centre of a label just inside the group and clear of the outside card. */
 function proxyLabelPoint(group: Box, outside: Box, width: number) {
@@ -133,6 +133,7 @@ export function DiagramViewer({ document, locale = 'en', className }: DiagramVie
     const rects = new Map<string, { x: number; y: number; w: number; h: number }>()
     for (const container of scene.value.layout.containers ?? [])
       if (collapsed.has(container.id)) rects.set(container.id, container)
+    const stacks = new Map<string, number>()
     const proxies = graph.edges
       .filter((edge) => members.has(edge.from) !== members.has(edge.to))
       .map((edge) => {
@@ -151,25 +152,29 @@ export function DiagramViewer({ document, locale = 'en', className }: DiagramVie
         const outside = scene.value.layout.nodeById[outsideId]
         if (!outside || !group) return null
         const rect = group[1]
-        const labelWidth = proxyLabelWidth(edge.id)
-        return {
-          edge,
-          outsidePoint: borderPoint(outside, rect),
-          labelPoint: proxyLabelPoint(rect, outside, labelWidth),
-          labelWidth,
-          label: `${group[0]}·${edge.id}`,
-        }
+        const text = edge.label || edge.id
+        const drawn = scene.value.layout.edges.find((candidate) => candidate.id === edge.id)
+        const labelWidth = edge.label && drawn ? drawn.labelWidth : proxyLabelWidth(edge.id)
+        const labelPoint = proxyLabelPoint(rect, outside, labelWidth)
+        // Relations with the same card stack their labels toward the group's middle.
+        const pair = `${group[0]}\n${outsideId}`
+        const stacked = stacks.get(pair) ?? 0
+        stacks.set(pair, stacked + 1)
+        const inward = labelPoint.y <= rect.y + rect.h / 2 ? 1 : -1
+        labelPoint.y += inward * stacked * (PROXY_LABEL_HEIGHT + 4)
+        return { edge, outsidePoint: borderPoint(outside, rect), labelPoint, labelWidth, text }
       })
       .filter((proxy): proxy is NonNullable<typeof proxy> => proxy !== null)
     return { members, proxies, rects }
   }, [collapsed, document, graph, scene])
   const exclude = useMemo(() => {
     if (!collapse) return undefined
-    const internalEdges = new Set<string>()
+    // The overlay stands in for the relations that leave the group; drawing them
+    // as well would repeat each one with a line that ends at a hidden card.
+    const edges = new Set(collapse.proxies.map((proxy) => proxy.edge.id))
     for (const edge of graph.edges)
-      if (collapse.members.has(edge.from) && collapse.members.has(edge.to))
-        internalEdges.add(edge.id)
-    return { nodes: collapse.members, edges: internalEdges }
+      if (collapse.members.has(edge.from) && collapse.members.has(edge.to)) edges.add(edge.id)
+    return { nodes: collapse.members, edges }
   }, [collapse, graph])
   const svg = useMemo(
     () =>
@@ -459,13 +464,15 @@ export function DiagramViewer({ document, locale = 'en', className }: DiagramVie
   const proxyMarkup = useMemo(() => {
     if (!collapse || !scene.ok) return ''
     const theme = document.presentation.theme[document.presentation.theme.mode]
-    return collapse.proxies
+    // Last first, so the line to a stacked label stays under the ones before it.
+    return [...collapse.proxies]
+      .reverse()
       .map(
         (proxy) =>
           `<g class="adl-viewer-proxy" data-proxy-edge-id="${escapeXml(proxy.edge.id)}">` +
-          `<line x1="${proxy.outsidePoint.x}" y1="${proxy.outsidePoint.y}" x2="${proxy.labelPoint.x}" y2="${proxy.labelPoint.y}" stroke="${theme.border}" stroke-dasharray="3 4"/>` +
+          `<line x1="${proxy.outsidePoint.x}" y1="${proxy.outsidePoint.y}" x2="${proxy.labelPoint.x}" y2="${proxy.labelPoint.y}" stroke="${theme.mutedForeground}" stroke-dasharray="3 4"/>` +
           `<rect x="${proxy.labelPoint.x - proxy.labelWidth / 2}" y="${proxy.labelPoint.y - PROXY_LABEL_HEIGHT / 2}" width="${proxy.labelWidth}" height="${PROXY_LABEL_HEIGHT}" rx="9" fill="${theme.card}" stroke="${theme.cobalt}"/>` +
-          `<text x="${proxy.labelPoint.x}" y="${proxy.labelPoint.y + 3.5}" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" fill="${theme.cobalt}">${escapeXml(proxy.edge.id)}</text>` +
+          `<text x="${proxy.labelPoint.x}" y="${proxy.labelPoint.y + 3.5}" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" fill="${theme.cobalt}">${escapeXml(proxy.text)}</text>` +
           `</g>`,
       )
       .join('')
