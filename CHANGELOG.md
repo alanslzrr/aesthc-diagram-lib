@@ -65,7 +65,6 @@ Fixed the full-scope audit findings. Highlights:
 - Diagram surfaces now paint exactly one decorative dot layer. The gallery and documentation previews disable the SVG document grid (`DiagramCanvas showGrid`) and use a shared `.diagram-backdrop` layer whose mask applies only to the dots, never to nodes, edges, captions or controls; the cropped landing showcase hints the crop with an overlay instead of masking the SVG.
 - Semantic structure no longer competes with decoration: `--diagram-node-border` and `--diagram-structure` are separate tokens from the panel hairline, node fills are opaque (dots cannot read through cards or tables), and node/lifeline/lane/ER/state strokes hold at least 3:1 contrast over their surface in both themes, in the CSS canvas and in the editor renderer.
 - Documentation previews fit proportionally: the forced SVG `min-width` and container `mask-image`/`max-height` are gone, so swimlane and sequence previews no longer scroll horizontally or amputate nodes at 390/768/1280px.
-- Connection and continuation labels are centered on their pills (`text-anchor="middle"`), so long labels such as `payment.succeeded` no longer overflow the capsule in the editor, exports or both locales.
 - Thumbnail legibility: the gallery fixtures are smaller per layout with per-type framing (wide ring/lane layouts take the full row) and non-scaling strokes, keeping every main label at 10px or more at the rendered card size.
 - The generated diagram pages distinguish the render-only `DiagramCanvas` from the opt-in `@aesthc/diagram-lib/editor`, and the Heyo integration document records the SSR feasibility spike plus the remaining shell work.
 
@@ -80,7 +79,9 @@ Fixed the full-scope audit findings. Highlights:
 - Save every pending edit when autosave is flushed. `flush()` now waits for a save in progress, stores edits made during it and stores a document that was edited before autosave started.
 - Move the viewer's diagram with the pointer. Dragging threw the diagram out of view, did not start over the diagram itself and did not work by touch. The camera, the collapsed relations and the minimap now share one position.
 - Move the viewer's diagram and minimap without inserting their markup again on every pointer move. With React 19 each step parsed the whole diagram.
-- Show the relations of a collapsed group in the viewer. Their labels and dashed lines were never painted, in any browser.
+- Show the relations of a collapsed group in the viewer, each one once and with its label. Their labels and dashed lines were never painted, in any browser, and the original lines kept pointing at the hidden cards.
+- Center relation labels on their pills in the editor, the viewer and exported files. Labels such as `payment.succeeded` started at the middle of the pill and ran out of it.
+- Show the whole diagram in the viewer's minimap. It showed the top left corner at full size.
 - Keep the rest of the editor canvas clickable after Escape or a second finger cancels a drag.
 - Draw arrowheads in Safari for the editor, the viewer and exported files.
 - Show highlighted routes in the viewer, `renderSvg`, query exports and story videos.
