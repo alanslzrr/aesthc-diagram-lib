@@ -212,6 +212,8 @@
 }
 .adl-viewer-minimap {
   position: relative;
+  width: fit-content;
+  max-width: calc(100% - 32px);
   margin: 0 16px 16px;
   padding: 6px;
   background: var(--adl-card);
@@ -222,6 +224,9 @@
 }
 .adl-viewer-minimap-svg svg {
   display: block;
+  width: 100%;
+  height: auto;
+  min-width: 0 !important;
   max-width: none;
 }
 .adl-viewer-minimap-viewport {

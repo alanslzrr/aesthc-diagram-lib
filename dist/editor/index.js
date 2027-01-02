@@ -6,7 +6,7 @@ import {
   pasteFragment,
   screenToWorld,
   zoomAt
-} from "../chunk-XAYSNRNY.js";
+} from "../chunk-ESWJU5D6.js";
 import {
   anchorFromPoint,
   anchorPoint,
@@ -16,7 +16,7 @@ import {
   isNodeLocked,
   relayoutScene,
   resolveDocument
-} from "../chunk-6PZLJRA4.js";
+} from "../chunk-TFZ5W724.js";
 import "../chunk-Z6PZP36B.js";
 import "../chunk-P7FW66WE.js";
 import {
@@ -31,7 +31,7 @@ import {
 import "../chunk-UHROM3FO.js";
 import {
   renderSceneMarkup
-} from "../chunk-SDWLZL54.js";
+} from "../chunk-FLXWH3PJ.js";
 import {
   nodeGeometry
 } from "../chunk-YKPE23VO.js";
