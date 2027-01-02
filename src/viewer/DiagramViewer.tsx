@@ -54,6 +54,22 @@ function borderPoint(box: Box, other: Box) {
   const ratio = Math.min(box.w / 2 / Math.abs(dx), box.h / 2 / Math.abs(dy))
   return { x: x + dx * ratio, y: y + dy * ratio }
 }
+const PROXY_LABEL_HEIGHT = 18
+/** A 9px monospaced ID with its padding. */
+const proxyLabelWidth = (id: string) => Math.max(36, id.length * 5.4 + 14)
+/** Centre of a label just inside the group and clear of the outside card. */
+function proxyLabelPoint(group: Box, outside: Box, width: number) {
+  const grow = (box: Box, sign: 1 | -1): Box => {
+    const x = sign * (width / 2 + 4)
+    const y = sign * (PROXY_LABEL_HEIGHT / 2 + 4)
+    return { x: box.x - x, y: box.y - y, w: box.w + 2 * x, h: box.h + 2 * y }
+  }
+  const card = borderPoint(outside, group)
+  // A card that overlaps the group already covers the border of the group.
+  const covered =
+    card.x > group.x && card.x < group.x + group.w && card.y > group.y && card.y < group.y + group.h
+  return covered ? borderPoint(grow(outside, 1), group) : borderPoint(grow(group, -1), outside)
+}
 /** Read-only semantic viewer: finder, inspector, exact route/reach highlight,
  * receipt-bound export, lenses, minimap, finite story and presentation.
  * Never mutates the document or the store. */
@@ -135,10 +151,12 @@ export function DiagramViewer({ document, locale = 'en', className }: DiagramVie
         const outside = scene.value.layout.nodeById[outsideId]
         if (!outside || !group) return null
         const rect = group[1]
+        const labelWidth = proxyLabelWidth(edge.id)
         return {
           edge,
           outsidePoint: borderPoint(outside, rect),
-          edgePoint: borderPoint(rect, outside),
+          labelPoint: proxyLabelPoint(rect, outside, labelWidth),
+          labelWidth,
           label: `${group[0]}·${edge.id}`,
         }
       })
@@ -445,9 +463,9 @@ export function DiagramViewer({ document, locale = 'en', className }: DiagramVie
       .map(
         (proxy) =>
           `<g class="adl-viewer-proxy" data-proxy-edge-id="${escapeXml(proxy.edge.id)}">` +
-          `<line x1="${proxy.outsidePoint.x}" y1="${proxy.outsidePoint.y}" x2="${proxy.edgePoint.x}" y2="${proxy.edgePoint.y}" stroke="${theme.border}" stroke-dasharray="3 4"/>` +
-          `<rect x="${proxy.edgePoint.x - 18}" y="${proxy.edgePoint.y - 9}" width="36" height="18" rx="9" fill="${theme.card}" stroke="${theme.cobalt}"/>` +
-          `<text x="${proxy.edgePoint.x}" y="${proxy.edgePoint.y + 3.5}" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" fill="${theme.cobalt}">${escapeXml(proxy.edge.id)}</text>` +
+          `<line x1="${proxy.outsidePoint.x}" y1="${proxy.outsidePoint.y}" x2="${proxy.labelPoint.x}" y2="${proxy.labelPoint.y}" stroke="${theme.border}" stroke-dasharray="3 4"/>` +
+          `<rect x="${proxy.labelPoint.x - proxy.labelWidth / 2}" y="${proxy.labelPoint.y - PROXY_LABEL_HEIGHT / 2}" width="${proxy.labelWidth}" height="${PROXY_LABEL_HEIGHT}" rx="9" fill="${theme.card}" stroke="${theme.cobalt}"/>` +
+          `<text x="${proxy.labelPoint.x}" y="${proxy.labelPoint.y + 3.5}" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" fill="${theme.cobalt}">${escapeXml(proxy.edge.id)}</text>` +
           `</g>`,
       )
       .join('')
