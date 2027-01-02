@@ -10,6 +10,7 @@ import {
   PILL_R,
 } from '../src/theme'
 import type { DiagramSpec } from '../src/types'
+import { EXAMPLE_DIAGRAMS } from '../src/examples'
 import fixtures from './fixtures/editor/legacy-specs.json'
 
 function render(spec: DiagramSpec) {
@@ -63,6 +64,22 @@ describe('editor renderer parity with the legacy canvas', () => {
       expect(markup).toContain(`rx="${PILL_R}"`)
       expect(markup).toContain('font-family="Geist Mono, monospace"')
     }
+  })
+
+  it('centers every pill label on the pill instead of starting at its centre', () => {
+    for (const name of ['sequence', 'state-machine', 'er'] as const) {
+      const markup = render(fixtures[name] as DiagramSpec)
+      const groups = [...markup.matchAll(/data-edge-label="[^"]+">(.*?)<\/g>/g)]
+      expect(groups.length).toBeGreaterThan(0)
+      for (const [, body] of groups) expect(body).toContain('text-anchor="middle"')
+    }
+  })
+
+  it('centers continuation labels on their pills', () => {
+    const markup = render(EXAMPLE_DIAGRAMS['example-band'].diagram.en)
+    const groups = [...markup.matchAll(/data-continuation-label="[^"]+">(.*?)<\/g>/g)]
+    expect(groups.length).toBeGreaterThan(0)
+    for (const [, body] of groups) expect(body).toContain('text-anchor="middle"')
   })
 
   it('draws band decisions as pills and continuations with the same pill and arrowhead', () => {

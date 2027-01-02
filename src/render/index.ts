@@ -94,8 +94,9 @@ export function renderSceneMarkup(
     size: number,
     fill: string,
     spacing = 0,
+    anchor: 'start' | 'middle' = 'start',
   ) =>
-    `<text x="${x}" y="${y}"${spacing ? ` letter-spacing="${spacing}"` : ''} font-family="Geist Mono, monospace" font-size="${size * document.presentation.textScale}" fill="${fill}">${escapeXml(value)}</text>`
+    `<text x="${x}" y="${y}"${spacing ? ` letter-spacing="${spacing}"` : ''}${anchor === 'middle' ? ' text-anchor="middle"' : ''} font-family="Geist Mono, monospace" font-size="${size * document.presentation.textScale}" fill="${fill}">${escapeXml(value)}</text>`
   let out = delta
     ? ''
     : `<defs>${marker('main')}${marker('branch')}<pattern id="grid-${id}" width="${document.presentation.grid.size}" height="${document.presentation.grid.size}" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="${p.foreground}" fill-opacity="0.12"/></pattern></defs>`
@@ -194,10 +195,10 @@ export function renderSceneMarkup(
       out += `<g><rect x="${d.x - d.width / 2}" y="${d.y - DECISION_PILL_H / 2}" width="${d.width}" height="${DECISION_PILL_H}" rx="${DECISION_PILL_R}" fill="${p.background}" stroke="${p.border}"/>${text(d.x, d.y + 4.5, d.label, 12.25, p.foreground, 'middle')}</g>`
   for (const e of l.edges)
     if (e.label && includeEdge(e.id))
-      out += `<g data-edge-label="${escapeXml(e.id)}"><rect x="${e.labelX - e.labelWidth / 2}" y="${e.labelY - PILL_H / 2}" width="${e.labelWidth}" height="${PILL_H}" rx="${PILL_R}" fill="${p.background}" stroke="${p.border}"/>${monoLabel(e.labelX, e.labelY + 4, e.label, 11.25, p.foreground)}</g>`
+      out += `<g data-edge-label="${escapeXml(e.id)}"><rect x="${e.labelX - e.labelWidth / 2}" y="${e.labelY - PILL_H / 2}" width="${e.labelWidth}" height="${PILL_H}" rx="${PILL_R}" fill="${p.background}" stroke="${p.border}"/>${monoLabel(e.labelX, e.labelY + 4, e.label, 11.25, p.foreground, 0, 'middle')}</g>`
   if (!delta)
     for (const c of l.continuations)
-      out += `<g data-continuation-label="${escapeXml(c.id)}"><rect x="${c.labelX - c.labelWidth / 2}" y="${c.labelY - PILL_H / 2}" width="${c.labelWidth}" height="${PILL_H}" rx="${PILL_R}" fill="${p.background}" stroke="${p.border}"/>${monoLabel(c.labelX, c.labelY + 4, c.displayLabel, 11.25, p.foreground)}</g>`
+      out += `<g data-continuation-label="${escapeXml(c.id)}"><rect x="${c.labelX - c.labelWidth / 2}" y="${c.labelY - PILL_H / 2}" width="${c.labelWidth}" height="${PILL_H}" rx="${PILL_R}" fill="${p.background}" stroke="${p.border}"/>${monoLabel(c.labelX, c.labelY + 4, c.displayLabel, 11.25, p.foreground, 0, 'middle')}</g>`
   if (!delta)
     if (Object.values(document.metadata.visuals).some((v) => v.source === 'phosphor'))
       out += `<metadata>${escapeXml(semanticIconLicense)}</metadata>`
