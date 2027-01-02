@@ -99,34 +99,52 @@ test('dragging moves the diagram exactly as far as the pointer at any zoom', asy
   }
 })
 
-test('a collapsed relation joins the borders of its group and its outside card', async ({
+test('a collapsed relation is labelled inside its group, clear of the outside card', async ({
   page,
 }) => {
-  await open(page)
-  await page.getByLabel('Collapse group').selectOption({ label: 'Group' })
-  const pill = page.locator('.adl-viewer-proxy rect')
-  await expect(pill).toBeVisible()
   const box = (locator: Locator) =>
     locator.evaluate((element) => {
       const { left, right, top, bottom } = element.getBoundingClientRect()
       return { left, right, top, bottom }
     })
   const stage = page.locator('.adl-viewer-stage')
-  const card = await box(stage.locator('[data-node-id="b"] [data-node-surface]'))
-  const group = await box(
-    stage.locator('g:has(> text)', { hasText: 'GROUP' }).last().locator('> rect'),
-  )
-  const line = await box(page.locator('.adl-viewer-proxy line'))
-  const label = await box(pill)
-  // Firefox counts half of the border stroke in the box.
-  const gap = (a: number, b: number) => Math.abs(a - b)
-  expect(gap(line.left, group.right)).toBeLessThanOrEqual(1)
-  expect(gap(line.right, card.left)).toBeLessThanOrEqual(1)
-  for (const y of [line.top, line.bottom]) {
-    expect(y).toBeGreaterThan(card.top)
-    expect(y).toBeLessThan(card.bottom)
+  const check = async (edge: string, card: string, title: string) => {
+    const proxy = page.locator(`.adl-viewer-proxy[data-proxy-edge-id="${edge}"]`)
+    await expect(proxy.locator('rect')).toBeVisible()
+    const label = await box(proxy.locator('rect'))
+    const text = await box(proxy.locator('text'))
+    const group = await box(
+      stage.locator('g:has(> text)', { hasText: title }).last().locator('> rect'),
+    )
+    const outside = await box(stage.locator(`[data-node-id="${card}"] [data-node-surface]`))
+    for (const side of ['left', 'top'] as const) {
+      expect(label[side]).toBeGreaterThan(group[side])
+      expect(text[side]).toBeGreaterThan(label[side] - 1)
+    }
+    for (const side of ['right', 'bottom'] as const) {
+      expect(label[side]).toBeLessThan(group[side])
+      expect(text[side]).toBeLessThan(label[side] + 1)
+    }
+    expect(
+      label.left > outside.right ||
+        label.right < outside.left ||
+        label.top > outside.bottom ||
+        label.bottom < outside.top,
+    ).toBe(true)
+    return { line: await box(proxy.locator('line')), outside }
   }
-  expect(gap((label.left + label.right) / 2, group.right)).toBeLessThanOrEqual(1)
+  await open(page, 'a-longer-relation-id')
+  await page.getByLabel('Collapse group').selectOption({ label: 'Group' })
+  const { line, outside } = await check('a-longer-relation-id', 'b', 'GROUP')
+  // The line ends at the card, level with it.
+  expect(Math.abs(line.right - outside.left)).toBeLessThanOrEqual(1)
+  expect(line.top).toBeGreaterThan(outside.top)
+  expect(line.bottom).toBeLessThan(outside.bottom)
+  // In the built-in example one outside card overlaps the group.
+  await page.goto('/viewer.html')
+  await page.getByLabel('Collapse group').selectOption({ label: 'Platform' })
+  await check('request', 'client', 'PLATFORM')
+  await check('notify', 'worker', 'PLATFORM')
 })
 
 test('collapsed relations follow the diagram while it is dragged', async ({ page }) => {
