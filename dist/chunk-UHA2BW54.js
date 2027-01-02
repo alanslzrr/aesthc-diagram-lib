@@ -18,6 +18,7 @@ import {
   FLOW_GAP_Y,
   LANE_R,
   MESSAGE_PITCH,
+  PILL_H,
   SWIMLANE_HEADER_W,
   SWIMLANE_PAD,
   SWIMLANE_ROW_PAD,
@@ -901,10 +902,16 @@ var TOP_PAD2 = 56;
 var BOTTOM_PAD5 = 56;
 var NODE_GAP = 96;
 var STACK_GAP = 24;
+var TRACK_STEP = 26;
+var TRACK_GAP = 24;
+var LOOP_X = 12;
+var GAP_INSET = 20;
+var labelXOf = (run) => (run.x0 + run.x1) / 2;
+var trackReserve = (count) => count > 0 ? count * TRACK_STEP - 8 : 0;
 function layoutSwimlane(spec) {
   spec = { ...spec, edges: identifyEdges(spec.edges) };
   const laneIds = spec.lanes.map((lane) => lane.id);
-  const { forward } = splitBackEdges(spec.nodes, spec.edges);
+  const { forward, back } = splitBackEdges(spec.nodes, spec.edges);
   const columnOf = topologicalLevels(spec.nodes, forward);
   const maxColumn = Math.max(0, ...columnOf.values());
   const xForColumn = (column) => SWIMLANE_HEADER_W + SWIMLANE_PAD + column * (CARD_W + NODE_GAP);
@@ -927,7 +934,9 @@ function layoutSwimlane(spec) {
     laneColumns.set(column, cell);
     byLane.set(node.lane, laneColumns);
   }
-  const laneHeights = laneIds.map((id) => {
+  const { routes, trackCount } = planRoutes(spec, columnOf, new Set(back), xForColumn);
+  const topReserve = (lane) => trackReserve(trackCount(lane, "top"));
+  const contentHeights = laneIds.map((id) => {
     const laneColumns = byLane.get(id);
     if (!laneColumns) return 88;
     let tallest = 0;
@@ -937,6 +946,9 @@ function layoutSwimlane(spec) {
     }
     return Math.max(88, tallest + SWIMLANE_ROW_PAD);
   });
+  const laneHeights = contentHeights.map(
+    (content, lane) => topReserve(lane) + content + trackReserve(trackCount(lane, "bottom"))
+  );
   let cursorY = TOP_PAD2;
   const laneTop = /* @__PURE__ */ new Map();
   laneIds.forEach((id, index) => {
@@ -961,8 +973,8 @@ function layoutSwimlane(spec) {
   laneIds.forEach((laneId, laneIndex) => {
     const laneColumns = byLane.get(laneId);
     if (!laneColumns) return;
-    const top = laneTop.get(laneId) ?? 0;
-    const laneH = laneHeights[laneIndex];
+    const top = (laneTop.get(laneId) ?? 0) + topReserve(laneIndex);
+    const laneH = contentHeights[laneIndex];
     for (const [column, cell] of laneColumns) {
       const x = xForColumn(column);
       const stackH = cell.reduce((sum, member) => sum + member.h, 0) + (cell.length - 1) * STACK_GAP;
@@ -983,6 +995,11 @@ function layoutSwimlane(spec) {
       }
     }
   });
+  const trackY = ({ lane, side, track }) => {
+    const top = (laneTop.get(laneIds[lane]) ?? 0) + topReserve(lane);
+    const inset = SWIMLANE_ROW_PAD / 2 - TRACK_GAP;
+    return side === "top" ? top + inset - track * TRACK_STEP : top + contentHeights[lane] - inset + track * TRACK_STEP;
+  };
   const edges = [];
   for (const edge of spec.edges) {
     const from = nodeById[edge.from];
@@ -993,6 +1010,18 @@ function layoutSwimlane(spec) {
     const sameLane = from.band === to.band;
     const sameColumn = (columnOf.get(edge.from) ?? 0) === (columnOf.get(edge.to) ?? 0);
     const crossesLane = !sameLane;
+    const route = routes.get(edge);
+    if (route) {
+      edges.push({
+        ...edge,
+        id: edgeId(edge),
+        variant,
+        labelWidth,
+        ...routedShape(route, from, to, trackY),
+        arrowEnd: true
+      });
+      continue;
+    }
     let d;
     let startX;
     let startY;
@@ -1038,6 +1067,7 @@ function layoutSwimlane(spec) {
       arrowEnd: crossesLane ? true : void 0
     });
   }
+  settleTrackLabels(edges);
   return {
     width,
     height,
@@ -1048,6 +1078,184 @@ function layoutSwimlane(spec) {
     containers,
     nodeById
   };
+}
+function planRoutes(spec, columnOf, back, xForColumn) {
+  const laneOf = new Map(spec.lanes.map((lane, index) => [lane.id, index]));
+  const cells = /* @__PURE__ */ new Map();
+  const cellKey = (lane, column) => `${lane}:${column}`;
+  const position = /* @__PURE__ */ new Map();
+  for (const node of spec.nodes) {
+    const lane = laneOf.get(node.lane);
+    if (lane === void 0) continue;
+    const column = columnOf.get(node.id) ?? 0;
+    position.set(node.id, { lane, column });
+    const key = cellKey(lane, column);
+    cells.set(key, [...cells.get(key) ?? [], node.id]);
+  }
+  const isOuter = (id, side) => {
+    const { lane, column } = position.get(id);
+    const cell = cells.get(cellKey(lane, column)) ?? [];
+    return (side === "top" ? cell[0] : cell[cell.length - 1]) === id;
+  };
+  const centerOf = (column) => xForColumn(column) + CARD_W / 2;
+  const gapUse = /* @__PURE__ */ new Map();
+  const gapX = (gap, towards) => {
+    const key = `${gap}:${towards}`;
+    const used = gapUse.get(key) ?? 0;
+    gapUse.set(key, used + 1);
+    const inset = GAP_INSET + used % 3 * 9;
+    return towards > 0 ? xForColumn(gap + 1) - inset : xForColumn(gap) + CARD_W + inset;
+  };
+  const runs = [];
+  const addRun = (edge, lane, side, x0, x1) => {
+    const reach = Math.max(Math.abs(x1 - x0), edge.label ? labelPillWidth(edge.label) : 0) / 2;
+    const run = { lane, side, x0, x1, reach, track: 0 };
+    runs.push(run);
+    return run;
+  };
+  const routes = /* @__PURE__ */ new Map();
+  for (const edge of spec.edges) {
+    const from = position.get(edge.from);
+    const to = position.get(edge.to);
+    if (!from || !to) continue;
+    if (edge.from === edge.to) {
+      const side = isOuter(edge.from, "top") ? "top" : "bottom";
+      const loopX = xForColumn(from.column) + CARD_W + LOOP_X;
+      const cx = centerOf(from.column);
+      const outer = isOuter(edge.from, side);
+      routes.set(edge, {
+        from: { side: "right", x: loopX },
+        to: { side: outer ? side : "top", x: cx },
+        runs: outer ? [addRun(edge, from.lane, side, loopX, cx)] : []
+      });
+      continue;
+    }
+    const isBack = back.has(edge);
+    if (!isBack && !isBlocked(from, to, (lane, column) => cells.has(cellKey(lane, column))))
+      continue;
+    const sameLane = from.lane === to.lane;
+    const direction = isBack ? -1 : 1;
+    const targetGap = isBack ? to.column : to.column - 1;
+    let fromTrack;
+    let toTrack;
+    if (sameLane) {
+      const sides = isBack ? ["top", "bottom"] : ["bottom", "top"];
+      fromTrack = toTrack = sides.find((side) => isOuter(edge.from, side) && isOuter(edge.to, side)) ?? sides[0];
+    } else {
+      fromTrack = to.lane > from.lane ? "bottom" : "top";
+      toTrack = to.lane > from.lane ? "top" : "bottom";
+    }
+    const start = isOuter(edge.from, fromTrack) ? { side: fromTrack, x: centerOf(from.column) } : {
+      side: isBack ? "left" : "right",
+      x: gapX(isBack ? from.column - 1 : from.column, isBack ? 1 : -1)
+    };
+    const enclosed = !isOuter(edge.to, toTrack);
+    const entryX = enclosed || !sameLane ? gapX(targetGap, direction) : 0;
+    const end = enclosed ? { side: isBack ? "right" : "left", x: entryX } : { side: toTrack, x: centerOf(to.column) };
+    routes.set(edge, {
+      from: start,
+      to: end,
+      runs: sameLane ? [addRun(edge, from.lane, fromTrack, start.x, end.x)] : [
+        addRun(edge, from.lane, fromTrack, start.x, entryX),
+        ...enclosed ? [] : [addRun(edge, to.lane, toTrack, entryX, end.x)]
+      ]
+    });
+  }
+  const placed = [];
+  for (const run of [...runs].sort((a, b) => a.reach - b.reach)) {
+    const collides = (other) => run.lane === other.lane && run.side === other.side && run.track === other.track && Math.abs(labelXOf(run) - labelXOf(other)) < run.reach + other.reach + LOOP_X;
+    while (placed.some(collides)) run.track += 1;
+    placed.push(run);
+  }
+  return {
+    routes,
+    trackCount: (lane, side) => runs.reduce(
+      (count, run) => run.lane === lane && run.side === side ? Math.max(count, run.track + 1) : count,
+      0
+    )
+  };
+}
+function isBlocked(from, to, occupied) {
+  for (let column = from.column + 1; column < to.column; column += 1)
+    for (let lane = Math.min(from.lane, to.lane); lane <= Math.max(from.lane, to.lane); lane += 1)
+      if (occupied(lane, column)) return true;
+  return false;
+}
+function routedShape(route, from, to, trackY) {
+  const portOf = (node, side) => [
+    side === "left" ? node.x : side === "right" ? node.x + node.w : node.cx,
+    connectY(node, side)
+  ];
+  const start = portOf(from, route.from.side);
+  const end = portOf(to, route.to.side);
+  const points = [start];
+  const add = (x, y) => {
+    const [lastX, lastY] = points[points.length - 1];
+    if (x !== lastX || y !== lastY) points.push([x, y]);
+  };
+  add(route.from.x, start[1]);
+  for (const run of route.runs) {
+    add(run.x0, trackY(run));
+    add(run.x1, trackY(run));
+  }
+  if (!route.runs.length) {
+    add(route.from.x, end[1] - STACK_GAP / 2);
+    add(route.to.x, end[1] - STACK_GAP / 2);
+  }
+  add(route.to.x, end[1]);
+  add(...end);
+  const labelled = [...route.runs].sort((a, b) => b.reach - a.reach)[0];
+  return {
+    d: roundedPolyline(points, LANE_R),
+    labelX: labelled ? labelXOf(labelled) : (route.from.x + route.to.x) / 2,
+    labelY: labelled ? trackY(labelled) : end[1] - STACK_GAP / 2,
+    startX: start[0],
+    startY: start[1],
+    endX: end[0],
+    endY: end[1],
+    fromSide: route.from.side,
+    toSide: route.to.side,
+    routePoints: points
+  };
+}
+function settleTrackLabels(edges) {
+  const hits = (a, b) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+  const pill = (edge, x = edge.labelX) => ({
+    x0: x - edge.labelWidth / 2 - 4,
+    x1: x + edge.labelWidth / 2 + 4,
+    y0: edge.labelY - PILL_H / 2 - 2,
+    y1: edge.labelY + PILL_H / 2 + 2
+  });
+  const linesOf = (edge) => {
+    const points = edge.routePoints ?? [
+      [edge.startX, edge.startY],
+      [edge.endX, edge.endY]
+    ];
+    return points.slice(1).map(([x, y], index) => ({
+      x0: Math.min(x, points[index][0]) - 1,
+      x1: Math.max(x, points[index][0]) + 1,
+      y0: Math.min(y, points[index][1]) - 1,
+      y1: Math.max(y, points[index][1]) + 1
+    }));
+  };
+  const labels = /* @__PURE__ */ new Map();
+  for (const edge of edges) if (edge.label && !edge.routePoints) labels.set(edge, pill(edge));
+  for (const edge of edges) {
+    if (!edge.label || !edge.routePoints) continue;
+    const run = linesOf(edge).find((line) => hits(line, pill(edge)) && line.x1 - line.x0 > 2);
+    const others = edges.filter((other) => other !== edge).flatMap(linesOf);
+    const isFree = (x, obstacles) => !obstacles.some((obstacle) => hits(pill(edge, x), obstacle));
+    const options = [edge.labelX];
+    if (run) {
+      for (let step = 12; step < run.x1 - run.x0; step += 12)
+        for (const x of [edge.labelX - step, edge.labelX + step])
+          if (x - edge.labelWidth / 2 > run.x0 + 8 && x + edge.labelWidth / 2 < run.x1 - 8)
+            options.push(x);
+    }
+    const taken = [...labels.values()];
+    edge.labelX = options.find((x) => isFree(x, [...taken, ...others])) ?? options.find((x) => isFree(x, taken)) ?? edge.labelX;
+    labels.set(edge, pill(edge));
+  }
 }
 
 // src/layouts/index.ts

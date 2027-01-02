@@ -1289,6 +1289,18 @@ export function EditorSurface({
     const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse())
     return { x: point.x, y: point.y }
   }
+  /** Drops the gesture in progress without committing it. Every cancel path
+   * uses it: a leftover entity set keeps the rest of the canvas unclickable. */
+  function abandonGesture() {
+    if (moveRaf.current) cancelAnimationFrame(moveRaf.current)
+    moveRaf.current = 0
+    pendingMove.current = null
+    pendingPointer.current = -1
+    store.cancelGesture()
+    gesture.current = null
+    setGestureEntities(null)
+    setConnectLine(null)
+  }
   function finish(event: ReactPointerEvent<SVGSVGElement>, cancel = false) {
     touches.current.delete(event.pointerId)
     if (pinch.current) {
@@ -1491,8 +1503,7 @@ export function EditorSurface({
               event.preventDefault()
               return
             }
-            store.cancelGesture()
-            gesture.current = null
+            abandonGesture()
             store.setSelection([])
             event.preventDefault()
           } else if (mod && event.key.toLowerCase() === 'z') {
@@ -1552,8 +1563,7 @@ export function EditorSurface({
             touches.current.set(event.pointerId, local(event))
             if (touches.current.size >= 2) {
               event.preventDefault()
-              store.cancelGesture()
-              gesture.current = null
+              abandonGesture()
               cancelMarquee()
               if (!pinch.current) {
                 const points = [...touches.current.values()]
@@ -1851,11 +1861,7 @@ export function EditorSurface({
             touches.current.clear()
           }
           cancelMarquee()
-          if (gesture.current) {
-            store.cancelGesture()
-            gesture.current = null
-            setGestureEntities(null)
-          }
+          if (gesture.current) abandonGesture()
         }}
       >
         <g

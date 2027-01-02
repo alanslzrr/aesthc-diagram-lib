@@ -1,4 +1,4 @@
-import { g as DiagramDocument, h as ResolvedScene } from '../layout-D_aGN70Q.js';
+import { i as DiagramDocument, k as ResolvedScene } from '../layout-I4Uf0dRt.js';
 import '../theme.js';
 
 /** Only this encoder writes authored strings into SVG/XML. */
@@ -34,7 +34,8 @@ interface RenderOptions {
     /**
      * Mark exact entity ids for semantic highlighting (viewer routes, reach,
      * cards). Parallel edges keep their own IDs and are marked individually.
-     * Rendering stays headless; styling is applied by CSS or an inline style.
+     * `renderSvg` adds the matching style; callers of `renderSceneMarkup` add
+     * `highlightStyle` to their own SVG.
      */
     highlight?: {
         nodes?: ReadonlySet<string>;
@@ -44,7 +45,9 @@ interface RenderOptions {
      * rendered with `data-lens-dim` for display filtering. */
     dim?: ReadonlySet<string>;
 }
+/** Paints the entities marked by `RenderOptions.highlight`. */
+declare const highlightStyle: (accent: string) => string;
 declare function renderSceneMarkup(document: DiagramDocument, scene: ResolvedScene, options: RenderOptions): string;
 declare function renderSvg(document: DiagramDocument, scene: ResolvedScene, options: RenderOptions): string;
 
-export { type RenderOptions, escapeXml, renderSceneMarkup, renderSvg };
+export { type RenderOptions, escapeXml, highlightStyle, renderSceneMarkup, renderSvg };

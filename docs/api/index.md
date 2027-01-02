@@ -187,4 +187,4 @@ subpaths are excluded; the stylesheet has no JavaScript symbols.
 
 ### /render
 
-`RenderOptions`, `escapeXml`, `renderSceneMarkup`, `renderSvg`
+`RenderOptions`, `escapeXml`, `highlightStyle`, `renderSceneMarkup`, `renderSvg`

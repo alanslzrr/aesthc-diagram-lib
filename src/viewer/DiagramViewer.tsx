@@ -10,7 +10,7 @@ import type {
 } from '../editor-core/types'
 import { resolveDocument } from '../editor-core/scene'
 import { findReach, findRoute, graphSnapshot } from '../graph'
-import { renderSvg } from '../render'
+import { escapeXml, renderSvg } from '../render'
 import {
   downloadArtifact,
   exportCard,
@@ -54,6 +54,38 @@ export interface DiagramViewerProps {
 const ZOOM_MIN = 0.1
 const ZOOM_MAX = 4
 
+interface Box {
+  x: number
+  y: number
+  w: number
+  h: number
+}
+/** Where the line between the centres of two boxes leaves the first one. */
+function borderPoint(box: Box, other: Box) {
+  const x = box.x + box.w / 2
+  const y = box.y + box.h / 2
+  const dx = other.x + other.w / 2 - x
+  const dy = other.y + other.h / 2 - y
+  if (!dx && !dy) return { x, y }
+  const ratio = Math.min(box.w / 2 / Math.abs(dx), box.h / 2 / Math.abs(dy))
+  return { x: x + dx * ratio, y: y + dy * ratio }
+}
+const PROXY_LABEL_HEIGHT = 18
+/** A 9px monospaced ID with its padding, for relations without a label. */
+const proxyLabelWidth = (id: string) => Math.max(36, id.length * 5.4 + 14)
+/** Centre of a label just inside the group and clear of the outside card. */
+function proxyLabelPoint(group: Box, outside: Box, width: number) {
+  const grow = (box: Box, sign: 1 | -1): Box => {
+    const x = sign * (width / 2 + 4)
+    const y = sign * (PROXY_LABEL_HEIGHT / 2 + 4)
+    return { x: box.x - x, y: box.y - y, w: box.w + 2 * x, h: box.h + 2 * y }
+  }
+  const card = borderPoint(outside, group)
+  // A card that overlaps the group already covers the border of the group.
+  const covered =
+    card.x > group.x && card.x < group.x + group.w && card.y > group.y && card.y < group.y + group.h
+  return covered ? borderPoint(grow(outside, 1), group) : borderPoint(grow(group, -1), outside)
+}
 /** Read-only semantic viewer: finder, inspector, exact route/reach highlight,
  * receipt-bound export, lenses, minimap, finite story and presentation.
  * Never mutates the document or the store. */
@@ -107,6 +139,7 @@ export function DiagramViewer({
   const [camera, setCamera] = useState<Viewport>({ x: 0, y: 0, zoom: 1 })
   const [viewSize, setViewSize] = useState({ width: 960, height: 420 })
   const canvasHost = useRef<HTMLDivElement>(null)
+  const pan = useRef<{ pointer: number; x: number; y: number; camera: Viewport } | null>(null)
   const collapseSelect = useRef<HTMLSelectElement>(null)
   const presentTrigger = useRef<HTMLButtonElement>(null)
   const [lens, setLens] = useState<ViewerLens>({})
@@ -151,6 +184,7 @@ export function DiagramViewer({
     const rects = new Map<string, { x: number; y: number; w: number; h: number }>()
     for (const container of scene.value.layout.containers ?? [])
       if (collapsed.has(container.id)) rects.set(container.id, container)
+    const stacks = new Map<string, number>()
     const proxies = graph.edges
       .filter((edge) => members.has(edge.from) !== members.has(edge.to))
       .map((edge) => {
@@ -169,25 +203,29 @@ export function DiagramViewer({
         const outside = scene.value.layout.nodeById[outsideId]
         if (!outside || !group) return null
         const rect = group[1]
-        const cx = rect.x + rect.w / 2
-        const cy = rect.y + rect.h / 2
-        const angle = Math.atan2(outside.y - cy, outside.x - cx)
-        const edgePoint = {
-          x: cx + (Math.cos(angle) * rect.w) / 2,
-          y: cy + (Math.sin(angle) * rect.h) / 2,
-        }
-        return { edge, outside, edgePoint, label: `${group[0]}·${edge.id}` }
+        const text = edge.label || edge.id
+        const drawn = scene.value.layout.edges.find((candidate) => candidate.id === edge.id)
+        const labelWidth = edge.label && drawn ? drawn.labelWidth : proxyLabelWidth(edge.id)
+        const labelPoint = proxyLabelPoint(rect, outside, labelWidth)
+        // Relations with the same card stack their labels toward the group's middle.
+        const pair = `${group[0]}\n${outsideId}`
+        const stacked = stacks.get(pair) ?? 0
+        stacks.set(pair, stacked + 1)
+        const inward = labelPoint.y <= rect.y + rect.h / 2 ? 1 : -1
+        labelPoint.y += inward * stacked * (PROXY_LABEL_HEIGHT + 4)
+        return { edge, outsidePoint: borderPoint(outside, rect), labelPoint, labelWidth, text }
       })
       .filter((proxy): proxy is NonNullable<typeof proxy> => proxy !== null)
     return { members, proxies, rects }
   }, [collapsed, document, graph, scene])
   const exclude = useMemo(() => {
     if (!collapse) return undefined
-    const internalEdges = new Set<string>()
+    // The overlay stands in for the relations that leave the group; drawing them
+    // as well would repeat each one with a line that ends at a hidden card.
+    const edges = new Set(collapse.proxies.map((proxy) => proxy.edge.id))
     for (const edge of graph.edges)
-      if (collapse.members.has(edge.from) && collapse.members.has(edge.to))
-        internalEdges.add(edge.id)
-    return { nodes: collapse.members, edges: internalEdges }
+      if (collapse.members.has(edge.from) && collapse.members.has(edge.to)) edges.add(edge.id)
+    return { nodes: collapse.members, edges }
   }, [collapse, graph])
   const svg = useMemo(
     () =>
@@ -486,17 +524,24 @@ export function DiagramViewer({
       zoom: Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, current.zoom * factor)),
     }))
   }
-  function panTo(event: ReactPointerEvent<HTMLDivElement>) {
-    const host = canvasHost.current
-    if (!host || !scene.ok) return
-    const rect = host.getBoundingClientRect()
-    const dx = event.clientX - rect.left - rect.width / 2
-    const dy = event.clientY - rect.top - rect.height / 2
-    setCamera((current) => ({
-      x: current.x - dx / current.zoom,
-      y: current.y - dy / current.zoom,
-      zoom: current.zoom,
-    }))
+  function startPan(event: ReactPointerEvent<HTMLDivElement>) {
+    if (event.button !== 0 || pan.current || !scene.ok) return
+    pan.current = { pointer: event.pointerId, x: event.clientX, y: event.clientY, camera }
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+  /** Keeps the grabbed point under the pointer: displacement is always measured
+   * from where the drag started, never added again on each event. */
+  function movePan(event: ReactPointerEvent<HTMLDivElement>) {
+    const start = pan.current
+    if (start?.pointer !== event.pointerId) return
+    setCamera({
+      x: start.camera.x - (event.clientX - start.x) / start.camera.zoom,
+      y: start.camera.y - (event.clientY - start.y) / start.camera.zoom,
+      zoom: start.camera.zoom,
+    })
+  }
+  function endPan(event: ReactPointerEvent<HTMLDivElement>) {
+    if (pan.current?.pointer === event.pointerId) pan.current = null
   }
   const viewWorldSize = {
     width: viewSize.width / camera.zoom,
@@ -533,24 +578,35 @@ export function DiagramViewer({
   const proxyMarkup = useMemo(() => {
     if (!collapse || !scene.ok) return ''
     const theme = document.presentation.theme[document.presentation.theme.mode]
-    return collapse.proxies
+    // Last first, so the line to a stacked label stays under the ones before it.
+    return [...collapse.proxies]
+      .reverse()
       .map(
         (proxy) =>
-          `<g class="adl-viewer-proxy" data-proxy-edge-id="${proxy.edge.id}">` +
-          `<line x1="${proxy.outside.x + proxy.outside.w / 2}" y1="${proxy.outside.y + proxy.outside.h / 2}" x2="${proxy.edgePoint.x}" y2="${proxy.edgePoint.y}" stroke="${theme.border}" stroke-dasharray="3 4"/>` +
-          `<rect x="${proxy.edgePoint.x - 18}" y="${proxy.edgePoint.y - 9}" width="36" height="18" rx="9" fill="${theme.card}" stroke="${theme.cobalt}"/>` +
-          `<text x="${proxy.edgePoint.x}" y="${proxy.edgePoint.y + 3.5}" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" fill="${theme.cobalt}">${proxy.edge.id}</text>` +
+          `<g class="adl-viewer-proxy" data-proxy-edge-id="${escapeXml(proxy.edge.id)}">` +
+          `<line x1="${proxy.outsidePoint.x}" y1="${proxy.outsidePoint.y}" x2="${proxy.labelPoint.x}" y2="${proxy.labelPoint.y}" stroke="${theme.mutedForeground}" stroke-dasharray="3 4"/>` +
+          `<rect x="${proxy.labelPoint.x - proxy.labelWidth / 2}" y="${proxy.labelPoint.y - PROXY_LABEL_HEIGHT / 2}" width="${proxy.labelWidth}" height="${PROXY_LABEL_HEIGHT}" rx="9" fill="${theme.card}" stroke="${theme.cobalt}"/>` +
+          `<text x="${proxy.labelPoint.x}" y="${proxy.labelPoint.y + 3.5}" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" fill="${theme.cobalt}">${escapeXml(proxy.text)}</text>` +
           `</g>`,
       )
       .join('')
   }, [collapse, document, scene])
   const overlayMarkup = useMemo(() => {
-    if (!proxyMarkup) return ''
+    if (!proxyMarkup || !scene.ok) return ''
+    // Same size and origin as the drawn diagram. Without a size of its own the
+    // layer collapses to 0 x 0 and paints nothing.
+    const { layout, origin } = scene.value
+    const { width, height } = layout
     return (
-      `<svg class="adl-viewer-proxy-layer" viewBox="0 0 ${scene.ok ? scene.value.layout.width : 1} ${scene.ok ? scene.value.layout.height : 1}" ` +
-      `aria-hidden="true">${proxyMarkup}</svg>`
+      `<svg class="adl-viewer-proxy-layer" width="${width}" height="${height}" ` +
+      `viewBox="0 0 ${width} ${height}" aria-hidden="true">` +
+      `<g transform="translate(${origin.x} ${origin.y})">${proxyMarkup}</g></svg>`
     )
   }, [proxyMarkup, scene])
+  // React inserts the markup again whenever this object changes, even with the
+  // same text, so panning would parse the whole diagram on every pointer move.
+  const stageHtml = useMemo(() => ({ __html: svg }), [svg])
+  const overlayHtml = useMemo(() => ({ __html: overlayMarkup }), [overlayMarkup])
 
   return (
     <section
@@ -737,14 +793,11 @@ export function DiagramViewer({
           className="adl-viewer-canvas"
           role="img"
           aria-label={document.spec.caption}
-          onPointerDown={(event) => {
-            if (event.target !== event.currentTarget) return
-            ;(event.currentTarget as HTMLDivElement).setPointerCapture(event.pointerId)
-          }}
-          onPointerMove={(event) => {
-            if (event.buttons !== 1 || event.target !== event.currentTarget) return
-            panTo(event)
-          }}
+          onPointerDown={startPan}
+          onPointerMove={movePan}
+          onPointerUp={endPan}
+          onPointerCancel={endPan}
+          onLostPointerCapture={endPan}
         >
           {viewportGrid && (
             <svg
@@ -801,7 +854,7 @@ export function DiagramViewer({
                 transform: stageTransform,
                 transformOrigin: '0 0',
               }}
-              dangerouslySetInnerHTML={{ __html: svg }}
+              dangerouslySetInnerHTML={stageHtml}
             />
           ) : (
             <p className="adl-viewer-note" role="alert">
@@ -812,7 +865,7 @@ export function DiagramViewer({
             <div
               className="adl-viewer-overlay"
               style={{ transform: stageTransform, transformOrigin: '0 0' }}
-              dangerouslySetInnerHTML={{ __html: overlayMarkup }}
+              dangerouslySetInnerHTML={overlayHtml}
             />
           )}
         </div>

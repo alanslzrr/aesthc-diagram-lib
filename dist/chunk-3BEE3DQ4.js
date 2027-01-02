@@ -85,15 +85,6 @@ function ArchitectureNodeIcon({ size, visual, x, y }) {
 
 // src/canvas/tooltip.tsx
 import * as TooltipPrimitive from "@radix-ui/react-tooltip";
-
-// src/lib/cn.ts
-import { clsx } from "clsx";
-import { twMerge } from "tailwind-merge";
-function cn(...inputs) {
-  return twMerge(clsx(inputs));
-}
-
-// src/canvas/tooltip.tsx
 import { jsx as jsx2, jsxs } from "react/jsx-runtime";
 function TooltipProvider({
   delayDuration = 0,
@@ -131,11 +122,11 @@ function TooltipContent({
       "data-glass-surface": isGlass ? "panel" : void 0,
       "data-glass-variant": isGlass ? "strong" : void 0,
       sideOffset,
-      className: cn(
-        "z-50 inline-flex w-fit max-w-xs origin-(--radix-tooltip-content-transform-origin) items-center gap-1.5 px-3 py-1.5 text-xs has-data-[slot=kbd]:pr-1.5 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 **:data-[slot=kbd]:relative **:data-[slot=kbd]:isolate **:data-[slot=kbd]:z-50 **:data-[slot=kbd]:rounded-none data-[state=delayed-open]:animate-in data-[state=delayed-open]:fade-in-0 data-[state=delayed-open]:zoom-in-95 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 motion-reduce:animate-none",
+      className: [
+        "z-50 w-fit origin-(--radix-tooltip-content-transform-origin) items-center gap-1.5 text-xs has-data-[slot=kbd]:pr-1.5 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 **:data-[slot=kbd]:relative **:data-[slot=kbd]:isolate **:data-[slot=kbd]:z-50 **:data-[slot=kbd]:rounded-none data-[state=delayed-open]:animate-in data-[state=delayed-open]:fade-in-0 data-[state=delayed-open]:zoom-in-95 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 motion-reduce:animate-none",
         isGlass ? "liquid-glass rounded-[var(--glass-radius-panel)] text-foreground" : "rounded-none bg-foreground text-background",
         className
-      ),
+      ].filter(Boolean).join(" "),
       style: isGlass ? {
         backdropFilter: "blur(var(--glass-current-blur))",
         WebkitBackdropFilter: "blur(var(--glass-current-blur))",
@@ -147,10 +138,7 @@ function TooltipContent({
         /* @__PURE__ */ jsx2(
           TooltipPrimitive.Arrow,
           {
-            className: cn(
-              "z-50",
-              isGlass ? "h-2 w-4 fill-card stroke-border/90 [stroke-width:0.75px]" : "size-2.5 translate-y-[calc(-50%_-_2px)] rotate-45 rounded-none bg-foreground fill-foreground"
-            )
+            className: `z-50 ${isGlass ? "h-2 w-4 fill-card stroke-border/90 [stroke-width:0.75px]" : "size-2.5 translate-y-[calc(-50%_-_2px)] rotate-45 rounded-none bg-foreground fill-foreground"}`
           }
         )
       ]

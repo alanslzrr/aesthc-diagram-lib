@@ -346,16 +346,15 @@ function createLocalStorageAdapter(namespace) {
   };
 }
 function createAutosave(store, adapter, options) {
-  let token = options.token, timer, disposed = false, saving = false, blocked = false, pending;
+  let token = options.token, timer, disposed = false, blocked = false, pending, active;
   const controller = new AbortController();
   const publish = (state) => {
     if (!disposed) options.onState?.(state);
   };
-  async function flush() {
-    if (disposed || blocked || saving || !pending) return;
+  async function savePending() {
     const document = pending;
+    if (!document) return;
     pending = void 0;
-    saving = true;
     publish({ status: "saving" });
     try {
       const result = await adapter.save(options.key, document, token, controller.signal);
@@ -371,9 +370,14 @@ function createAutosave(store, adapter, options) {
     } catch {
       blocked = true;
       publish({ status: "unavailable", reason: "unknown" });
-    } finally {
-      saving = false;
-      if (!disposed && !blocked && pending) void flush();
+    }
+  }
+  async function drain() {
+    while (!disposed && !blocked && (active || pending)) {
+      active ??= savePending().finally(() => {
+        active = void 0;
+      });
+      await active;
     }
   }
   const unsubscribe = store.onCommit((result) => {
@@ -382,20 +386,25 @@ function createAutosave(store, adapter, options) {
     if (timer) clearTimeout(timer);
     timer = setTimeout(() => {
       timer = void 0;
-      void flush();
+      void drain();
     }, options.delay ?? 750);
   });
   return {
+    /** Resolves once every change made before the call is stored, or once
+     * saving is blocked by a conflict or an unavailable storage (`onState`). */
     async flush() {
       if (timer) clearTimeout(timer);
       timer = void 0;
-      await flush();
+      await drain();
+      if (disposed || blocked || !store.getSnapshot().dirty) return;
+      pending = structuredClone(store.getSnapshot().document);
+      await drain();
     },
     retry(nextToken = token) {
       token = nextToken;
       blocked = false;
       pending = structuredClone(store.getSnapshot().document);
-      void flush();
+      void drain();
     },
     isCurrent(document) {
       return canonicalizeContent(document) === canonicalizeContent(store.getSnapshot().document);

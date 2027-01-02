@@ -1,4 +1,4 @@
-import { i as DiagramSpec, ai as LocalizedDiagram, l as DiagramNodeVisual, m as DiagramRegistration } from './layout-D_aGN70Q.js';
+import { g as DiagramSpec, ai as LocalizedDiagram, l as DiagramNodeVisual, m as DiagramRegistration } from './layout-I4Uf0dRt.js';
 import './theme.js';
 
 interface RegistryEntry<T extends DiagramSpec = DiagramSpec> {

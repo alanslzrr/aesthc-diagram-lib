@@ -4,7 +4,7 @@ import {
   DiagramCanvas,
   DiagramCanvas_default,
   previewBounds
-} from "../chunk-ELK3O2YV.js";
+} from "../chunk-3BEE3DQ4.js";
 import "../chunk-L7R5VL4Y.js";
 import "../chunk-KKMUFXA6.js";
 import "../chunk-5SZFDTLP.js";

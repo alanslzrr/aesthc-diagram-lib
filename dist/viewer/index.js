@@ -1,6 +1,6 @@
 "use client";
-import "../chunk-JWM5ZKDQ.js";
-import "../chunk-YGVRW75E.js";
+import "../chunk-HZ7KK4MP.js";
+import "../chunk-3KLNACYP.js";
 import {
   compareDocuments,
   findReach,
@@ -15,15 +15,15 @@ import {
   exportDocument,
   exportStoryWebm,
   webmCapability
-} from "../chunk-EWI42E2P.js";
+} from "../chunk-GOTCT6QO.js";
 import {
   validateDeploymentProfile
 } from "../chunk-NWFAZXNB.js";
 import {
   createCanvasTextMeasurer,
   resolveDocument
-} from "../chunk-CLVIQMKI.js";
-import "../chunk-HIRCZVXI.js";
+} from "../chunk-ETOVR7LU.js";
+import "../chunk-UHA2BW54.js";
 import "../chunk-HN2RGNDH.js";
 import "../chunk-UKKTZNGD.js";
 import "../chunk-BBMS4ALE.js";
@@ -34,8 +34,10 @@ import {
 } from "../chunk-QWYSRMUP.js";
 import "../chunk-UHROM3FO.js";
 import {
+  escapeXml,
+  highlightStyle,
   renderSvg
-} from "../chunk-QMWIG5W3.js";
+} from "../chunk-IGDA4BRI.js";
 import "../chunk-KKMUFXA6.js";
 import "../chunk-5SZFDTLP.js";
 import "../chunk-TGRGDAF2.js";
@@ -253,6 +255,7 @@ function Minimap({
     const width = 180;
     return layoutWidth > 0 ? width / layoutWidth : 1;
   }, [layoutWidth]);
+  const html = useMemo2(() => ({ __html: svg }), [svg]);
   const viewport = {
     left: (camera.x - viewWorldSize.width / 2) * scale,
     top: (camera.y - viewWorldSize.height / 2) * scale,
@@ -288,7 +291,7 @@ function Minimap({
           {
             className: "adl-viewer-minimap-svg",
             style: { width: layoutWidth * scale, height: layoutHeight * scale },
-            dangerouslySetInnerHTML: { __html: svg }
+            dangerouslySetInnerHTML: html
           }
         ),
         /* @__PURE__ */ jsx4(
@@ -637,18 +640,13 @@ function queryEdgeIds(query) {
   if (!query) return [];
   return [...query.result.edgeIds];
 }
-function highlightStyle(accent) {
-  return `<style>[data-query-highlight="true"]>rect,[data-query-highlight="true"]>circle{stroke:${accent};stroke-width:2.5}[data-query-highlight="true"]>text{fill:${accent}}[data-query-highlight="true"]>path{stroke:${accent} !important;stroke-width:3}</style>`;
-}
 function exportQuerySvg(document2, scene, query, options) {
-  const accent = document2.presentation.theme[options.theme].cobalt;
   let svg = renderSvg(document2, scene, {
     instanceId: "viewer-export",
     theme: options.theme,
     background: "theme",
     highlight: queryHighlight(query)
   });
-  svg = svg.replace(/<\/svg>$/, `${highlightStyle(accent)}</svg>`);
   if (options.includeSource) {
     const data = canonical(document2).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
     svg = svg.replace(/<\/svg>$/, `<metadata id="aesthc-source">${data}</metadata></svg>`);
@@ -682,6 +680,27 @@ function querySummary(query, graph, t) {
 import { jsx as jsx5, jsxs as jsxs6 } from "react/jsx-runtime";
 var ZOOM_MIN = 0.1;
 var ZOOM_MAX = 4;
+function borderPoint(box, other) {
+  const x = box.x + box.w / 2;
+  const y = box.y + box.h / 2;
+  const dx = other.x + other.w / 2 - x;
+  const dy = other.y + other.h / 2 - y;
+  if (!dx && !dy) return { x, y };
+  const ratio = Math.min(box.w / 2 / Math.abs(dx), box.h / 2 / Math.abs(dy));
+  return { x: x + dx * ratio, y: y + dy * ratio };
+}
+var PROXY_LABEL_HEIGHT = 18;
+var proxyLabelWidth = (id) => Math.max(36, id.length * 5.4 + 14);
+function proxyLabelPoint(group, outside, width) {
+  const grow = (box, sign) => {
+    const x = sign * (width / 2 + 4);
+    const y = sign * (PROXY_LABEL_HEIGHT / 2 + 4);
+    return { x: box.x - x, y: box.y - y, w: box.w + 2 * x, h: box.h + 2 * y };
+  };
+  const card = borderPoint(outside, group);
+  const covered = card.x > group.x && card.x < group.x + group.w && card.y > group.y && card.y < group.y + group.h;
+  return covered ? borderPoint(grow(outside, 1), group) : borderPoint(grow(group, -1), outside);
+}
 function DiagramViewer({
   document: document2,
   locale = "en",
@@ -732,6 +751,7 @@ function DiagramViewer({
   const [camera, setCamera] = useState3({ x: 0, y: 0, zoom: 1 });
   const [viewSize, setViewSize] = useState3({ width: 960, height: 420 });
   const canvasHost = useRef4(null);
+  const pan = useRef4(null);
   const collapseSelect = useRef4(null);
   const presentTrigger = useRef4(null);
   const [lens, setLens] = useState3({});
@@ -772,6 +792,7 @@ function DiagramViewer({
     const rects = /* @__PURE__ */ new Map();
     for (const container of scene.value.layout.containers ?? [])
       if (collapsed.has(container.id)) rects.set(container.id, container);
+    const stacks = /* @__PURE__ */ new Map();
     const proxies = graph.edges.filter((edge) => members.has(edge.from) !== members.has(edge.to)).map((edge) => {
       const outsideId = members.has(edge.from) ? edge.to : edge.from;
       const insideId = members.has(edge.from) ? edge.from : edge.to;
@@ -782,24 +803,26 @@ function DiagramViewer({
       const outside = scene.value.layout.nodeById[outsideId];
       if (!outside || !group) return null;
       const rect = group[1];
-      const cx = rect.x + rect.w / 2;
-      const cy = rect.y + rect.h / 2;
-      const angle = Math.atan2(outside.y - cy, outside.x - cx);
-      const edgePoint = {
-        x: cx + Math.cos(angle) * rect.w / 2,
-        y: cy + Math.sin(angle) * rect.h / 2
-      };
-      return { edge, outside, edgePoint, label: `${group[0]}\xB7${edge.id}` };
+      const text = edge.label || edge.id;
+      const drawn = scene.value.layout.edges.find((candidate) => candidate.id === edge.id);
+      const labelWidth = edge.label && drawn ? drawn.labelWidth : proxyLabelWidth(edge.id);
+      const labelPoint = proxyLabelPoint(rect, outside, labelWidth);
+      const pair = `${group[0]}
+${outsideId}`;
+      const stacked = stacks.get(pair) ?? 0;
+      stacks.set(pair, stacked + 1);
+      const inward = labelPoint.y <= rect.y + rect.h / 2 ? 1 : -1;
+      labelPoint.y += inward * stacked * (PROXY_LABEL_HEIGHT + 4);
+      return { edge, outsidePoint: borderPoint(outside, rect), labelPoint, labelWidth, text };
     }).filter((proxy) => proxy !== null);
     return { members, proxies, rects };
   }, [collapsed, document2, graph, scene]);
   const exclude = useMemo3(() => {
     if (!collapse) return void 0;
-    const internalEdges = /* @__PURE__ */ new Set();
+    const edges = new Set(collapse.proxies.map((proxy) => proxy.edge.id));
     for (const edge of graph.edges)
-      if (collapse.members.has(edge.from) && collapse.members.has(edge.to))
-        internalEdges.add(edge.id);
-    return { nodes: collapse.members, edges: internalEdges };
+      if (collapse.members.has(edge.from) && collapse.members.has(edge.to)) edges.add(edge.id);
+    return { nodes: collapse.members, edges };
   }, [collapse, graph]);
   const svg = useMemo3(
     () => scene.ok ? renderSvg(document2, scene.value, {
@@ -1085,17 +1108,22 @@ function DiagramViewer({
       zoom: Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, current.zoom * factor))
     }));
   }
-  function panTo(event) {
-    const host = canvasHost.current;
-    if (!host || !scene.ok) return;
-    const rect = host.getBoundingClientRect();
-    const dx = event.clientX - rect.left - rect.width / 2;
-    const dy = event.clientY - rect.top - rect.height / 2;
-    setCamera((current) => ({
-      x: current.x - dx / current.zoom,
-      y: current.y - dy / current.zoom,
-      zoom: current.zoom
-    }));
+  function startPan(event) {
+    if (event.button !== 0 || pan.current || !scene.ok) return;
+    pan.current = { pointer: event.pointerId, x: event.clientX, y: event.clientY, camera };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+  function movePan(event) {
+    const start = pan.current;
+    if (start?.pointer !== event.pointerId) return;
+    setCamera({
+      x: start.camera.x - (event.clientX - start.x) / start.camera.zoom,
+      y: start.camera.y - (event.clientY - start.y) / start.camera.zoom,
+      zoom: start.camera.zoom
+    });
+  }
+  function endPan(event) {
+    if (pan.current?.pointer === event.pointerId) pan.current = null;
   }
   const viewWorldSize = {
     width: viewSize.width / camera.zoom,
@@ -1129,14 +1157,18 @@ function DiagramViewer({
   const proxyMarkup = useMemo3(() => {
     if (!collapse || !scene.ok) return "";
     const theme = document2.presentation.theme[document2.presentation.theme.mode];
-    return collapse.proxies.map(
-      (proxy) => `<g class="adl-viewer-proxy" data-proxy-edge-id="${proxy.edge.id}"><line x1="${proxy.outside.x + proxy.outside.w / 2}" y1="${proxy.outside.y + proxy.outside.h / 2}" x2="${proxy.edgePoint.x}" y2="${proxy.edgePoint.y}" stroke="${theme.border}" stroke-dasharray="3 4"/><rect x="${proxy.edgePoint.x - 18}" y="${proxy.edgePoint.y - 9}" width="36" height="18" rx="9" fill="${theme.card}" stroke="${theme.cobalt}"/><text x="${proxy.edgePoint.x}" y="${proxy.edgePoint.y + 3.5}" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" fill="${theme.cobalt}">${proxy.edge.id}</text></g>`
+    return [...collapse.proxies].reverse().map(
+      (proxy) => `<g class="adl-viewer-proxy" data-proxy-edge-id="${escapeXml(proxy.edge.id)}"><line x1="${proxy.outsidePoint.x}" y1="${proxy.outsidePoint.y}" x2="${proxy.labelPoint.x}" y2="${proxy.labelPoint.y}" stroke="${theme.mutedForeground}" stroke-dasharray="3 4"/><rect x="${proxy.labelPoint.x - proxy.labelWidth / 2}" y="${proxy.labelPoint.y - PROXY_LABEL_HEIGHT / 2}" width="${proxy.labelWidth}" height="${PROXY_LABEL_HEIGHT}" rx="9" fill="${theme.card}" stroke="${theme.cobalt}"/><text x="${proxy.labelPoint.x}" y="${proxy.labelPoint.y + 3.5}" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" fill="${theme.cobalt}">${escapeXml(proxy.text)}</text></g>`
     ).join("");
   }, [collapse, document2, scene]);
   const overlayMarkup = useMemo3(() => {
-    if (!proxyMarkup) return "";
-    return `<svg class="adl-viewer-proxy-layer" viewBox="0 0 ${scene.ok ? scene.value.layout.width : 1} ${scene.ok ? scene.value.layout.height : 1}" aria-hidden="true">${proxyMarkup}</svg>`;
+    if (!proxyMarkup || !scene.ok) return "";
+    const { layout, origin: origin2 } = scene.value;
+    const { width, height } = layout;
+    return `<svg class="adl-viewer-proxy-layer" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" aria-hidden="true"><g transform="translate(${origin2.x} ${origin2.y})">${proxyMarkup}</g></svg>`;
   }, [proxyMarkup, scene]);
+  const stageHtml = useMemo3(() => ({ __html: svg }), [svg]);
+  const overlayHtml = useMemo3(() => ({ __html: overlayMarkup }), [overlayMarkup]);
   return /* @__PURE__ */ jsxs6(
     "section",
     {
@@ -1322,14 +1354,11 @@ function DiagramViewer({
                   className: "adl-viewer-canvas",
                   role: "img",
                   "aria-label": document2.spec.caption,
-                  onPointerDown: (event) => {
-                    if (event.target !== event.currentTarget) return;
-                    event.currentTarget.setPointerCapture(event.pointerId);
-                  },
-                  onPointerMove: (event) => {
-                    if (event.buttons !== 1 || event.target !== event.currentTarget) return;
-                    panTo(event);
-                  },
+                  onPointerDown: startPan,
+                  onPointerMove: movePan,
+                  onPointerUp: endPan,
+                  onPointerCancel: endPan,
+                  onLostPointerCapture: endPan,
                   children: [
                     viewportGrid && /* @__PURE__ */ jsxs6(
                       "svg",
@@ -1399,7 +1428,7 @@ function DiagramViewer({
                           transform: stageTransform,
                           transformOrigin: "0 0"
                         },
-                        dangerouslySetInnerHTML: { __html: svg }
+                        dangerouslySetInnerHTML: stageHtml
                       }
                     ) : /* @__PURE__ */ jsx5("p", { className: "adl-viewer-note", role: "alert", children: scene.diagnostics.map((diagnostic) => diagnostic.code).join(", ") }),
                     scene.ok && collapse && /* @__PURE__ */ jsx5(
@@ -1407,7 +1436,7 @@ function DiagramViewer({
                       {
                         className: "adl-viewer-overlay",
                         style: { transform: stageTransform, transformOrigin: "0 0" },
-                        dangerouslySetInnerHTML: { __html: overlayMarkup }
+                        dangerouslySetInnerHTML: overlayHtml
                       }
                     )
                   ]
