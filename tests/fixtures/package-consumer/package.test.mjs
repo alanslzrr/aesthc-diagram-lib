@@ -11,6 +11,7 @@ import * as registry from '@aesthc/diagram-lib/registry'
 import { EXAMPLE_DIAGRAMS, registerExampleDiagrams } from '@aesthc/diagram-lib/examples'
 import { layoutDiagram } from '@aesthc/diagram-lib/layouts'
 import { DiagramCanvas, previewBounds } from '@aesthc/diagram-lib/canvas'
+import { Diagram } from '@aesthc/diagram-lib/diagram'
 import './docs-examples.test.mjs'
 import './theme-contract.test.mjs'
 
@@ -43,6 +44,16 @@ test('examples registered from their entrypoint are visible through root and reg
       assert.ok(reader.getDiagramKeys().includes(key))
     }
   }
+})
+
+test('Diagram renders every example from its spec alone', () => {
+  for (const { diagram } of Object.values(EXAMPLE_DIAGRAMS)) {
+    const markup = renderToStaticMarkup(createElement(Diagram, { spec: diagram.en }))
+    assert.ok(markup.startsWith('<div data-diagram-theme="auto" class="adl-diagram">'))
+    assert.ok(markup.includes('data-node-id='))
+  }
+  const entry = resolve(packageRoot, 'dist/diagram/index.js')
+  assert.match(readFileSync(entry, 'utf8'), /^['"]use client['"]/)
 })
 
 test('registration and replacement work in both directions across entrypoints', () => {

@@ -17,9 +17,6 @@ import {
   PILL_R
 } from "./chunk-TGRGDAF2.js";
 
-// src/canvas/DiagramCanvas.tsx
-import { useState } from "react";
-
 // src/canvas/ArchitectureNodeIcon.tsx
 import {
   ArrowsSplit,
@@ -83,9 +80,14 @@ function ArchitectureNodeIcon({ size, visual, x, y }) {
   return /* @__PURE__ */ jsx(BrandIcon, { ...position, name: visual.key === "mcp" ? "model-context-protocol" : visual.key });
 }
 
+// src/canvas/DiagramCanvas.tsx
+import { useState } from "react";
+
 // src/canvas/tooltip.tsx
+import * as React from "react";
 import * as TooltipPrimitive from "@radix-ui/react-tooltip";
 import { jsx as jsx2, jsxs } from "react/jsx-runtime";
+var TooltipTheme = React.createContext(void 0);
 function TooltipProvider({
   delayDuration = 0,
   ...props
@@ -118,6 +120,7 @@ function TooltipContent({
     TooltipPrimitive.Content,
     {
       "data-slot": "tooltip-content",
+      "data-diagram-theme": React.useContext(TooltipTheme),
       "data-glass-refraction": isGlass ? "fallback" : void 0,
       "data-glass-surface": isGlass ? "panel" : void 0,
       "data-glass-variant": isGlass ? "strong" : void 0,
@@ -900,6 +903,7 @@ function previewBounds(layout, options = {}) {
 
 export {
   ArchitectureNodeIcon,
+  TooltipTheme,
   DiagramCanvas,
   DiagramCanvas_default,
   previewBounds

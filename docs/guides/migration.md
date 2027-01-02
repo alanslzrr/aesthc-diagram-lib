@@ -91,6 +91,19 @@ tracking) still fits the header; `tests/layout-geometry.unit.spec.ts` guards
 that contract and the column/timeline spacing. Hosts that adopt
 `view`/`fit="contain"` take over the legibility check at the rendered width.
 
+## Diagram component (no breaking changes)
+
+`/diagram` exports `Diagram`, which needs only a spec. `DiagramCanvas` keeps its
+props and its behavior, so existing code does not need to change. To move to it:
+
+1. Replace `DiagramCanvas` and its state, callbacks and `instanceId` with
+   `<Diagram spec={spec} />`. Rename `nodeVisuals` to `visuals`.
+2. Pass `theme="host"` to keep the variables your page already defines. Without it
+   the component uses its own colors.
+3. Remove your scroll wrapper. The component scrolls wide diagrams, and it crops
+   the empty margins of the layout. Keep `DiagramCanvas` if you place your own
+   overlays by layout coordinates.
+
 ## M2 additions (no breaking changes)
 
 - `/viewer` + `/viewer.css`: read-only semantic viewer composition.

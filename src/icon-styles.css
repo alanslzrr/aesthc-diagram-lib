@@ -29,3 +29,16 @@
 :is([data-theme='dark'] *) .adl-brand-monochrome {
   filter: invert(1);
 }
+
+/* A `Diagram` sets its own colors, which can differ from those of the page. */
+[data-diagram-theme] .adl-icon-light {
+  display: var(--adl-icon-light) !important;
+}
+
+[data-diagram-theme] .adl-icon-dark {
+  display: var(--adl-icon-dark) !important;
+}
+
+[data-diagram-theme] .adl-brand-monochrome {
+  filter: var(--adl-icon-filter);
+}

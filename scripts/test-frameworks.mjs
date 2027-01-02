@@ -48,6 +48,10 @@ try {
     join(temporary, 'EditorExample.tsx'),
     "'use client'\n" + readFileSync(join(root, 'examples/editor.tsx'), 'utf8'),
   )
+  writeFileSync(
+    join(temporary, 'SpecOnly.tsx'),
+    readFileSync(join(root, 'examples/diagram.tsx'), 'utf8'),
+  )
   const theme = readFileSync(join(root, 'docs/guides/theming.md'), 'utf8').match(
     /```css\n([\s\S]*?)```/,
   )[1]
@@ -61,7 +65,7 @@ try {
   )
   writeFileSync(
     join(temporary, 'vite-main.tsx'),
-    "import React from 'react'; import { createRoot } from 'react-dom/client'; import { Diagram } from './Diagram'; import { EditorExample, EditorControlledExample } from './EditorExample'; import './theme.css'; createRoot(document.getElementById('root')!).render(<React.StrictMode><Diagram /><EditorExample /><EditorControlledExample /></React.StrictMode>)",
+    "import React from 'react'; import { createRoot } from 'react-dom/client'; import { Diagram } from './Diagram'; import { RequestFlow } from './SpecOnly'; import { EditorExample, EditorControlledExample } from './EditorExample'; import './theme.css'; createRoot(document.getElementById('root')!).render(<React.StrictMode><Diagram /><EditorExample /><EditorControlledExample /><RequestFlow /></React.StrictMode>)",
   )
   writeFileSync(
     join(temporary, 'tsconfig.json'),
@@ -86,7 +90,7 @@ try {
   )
   writeFileSync(
     join(temporary, 'app/page.tsx'),
-    "import { Diagram } from '../Diagram'; import { EditorExample, EditorControlledExample } from '../EditorExample'; import { EXAMPLE_DIAGRAMS } from '@aesthc/diagram-lib/examples'; import { layoutDiagram } from '@aesthc/diagram-lib/layouts'; export default function Page(){ const geometry=layoutDiagram(EXAMPLE_DIAGRAMS['example-band'].diagram.en); return <main><h1>Next package consumer</h1><p>Server layout width: {geometry.width}</p><Diagram /><EditorExample /><EditorControlledExample /></main> }",
+    "import { Diagram } from '../Diagram'; import { RequestFlow } from '../SpecOnly'; import { EditorExample, EditorControlledExample } from '../EditorExample'; import { EXAMPLE_DIAGRAMS } from '@aesthc/diagram-lib/examples'; import { layoutDiagram } from '@aesthc/diagram-lib/layouts'; export default function Page(){ const geometry=layoutDiagram(EXAMPLE_DIAGRAMS['example-band'].diagram.en); return <main><h1>Next package consumer</h1><p>Server layout width: {geometry.width}</p><Diagram /><EditorExample /><EditorControlledExample /><RequestFlow /></main> }",
   )
   writeFileSync(join(temporary, 'next.config.mjs'), 'export default { experimental: { cpus: 2 } }')
   const vite = join(temporary, 'node_modules/vite/bin/vite.js')
@@ -126,6 +130,11 @@ try {
     await page.keyboard.press('Enter')
     if ((await node.getAttribute('aria-pressed')) !== 'true')
       throw new Error(`${name}: controlled selection failed`)
+    // No 'use client' in this example: in Next it renders from a Server Component.
+    const specOnly = page.locator('.adl-diagram [data-node-id="request"]')
+    await specOnly.click()
+    if ((await specOnly.getAttribute('aria-pressed')) !== 'true')
+      throw new Error(`${name}: Diagram selection failed`)
     const styled = await page
       .locator('svg text')
       .first()

@@ -3,6 +3,9 @@
 import * as React from 'react'
 import * as TooltipPrimitive from '@radix-ui/react-tooltip'
 
+/** Colors of a `Diagram`, repeated on its tooltips because they render in the page body. */
+const TooltipTheme = React.createContext<string | undefined>(undefined)
+
 function TooltipProvider({
   delayDuration = 0,
   ...props
@@ -42,6 +45,7 @@ function TooltipContent({
     <TooltipPrimitive.Portal>
       <TooltipPrimitive.Content
         data-slot="tooltip-content"
+        data-diagram-theme={React.useContext(TooltipTheme)}
         data-glass-refraction={isGlass ? 'fallback' : undefined}
         data-glass-surface={isGlass ? 'panel' : undefined}
         data-glass-variant={isGlass ? 'strong' : undefined}
@@ -76,4 +80,4 @@ function TooltipContent({
   )
 }
 
-export { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger }
+export { Tooltip, TooltipContent, TooltipProvider, TooltipTheme, TooltipTrigger }

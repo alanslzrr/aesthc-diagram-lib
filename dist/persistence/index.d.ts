@@ -1,4 +1,4 @@
-import { i as DiagramDocument, j as Result, E as EditorStore } from '../layout-I4Uf0dRt.js';
+import { j as DiagramDocument, k as Result, E as EditorStore } from '../layout-CnJdP6Oj.js';
 import '../theme.js';
 
 /** Bounded share envelopes: `d=` carries a versioned document, `s=` stays

@@ -1,4 +1,4 @@
-import { g as DiagramSpec } from '../layout-I4Uf0dRt.js';
+import { D as DiagramSpec } from '../layout-CnJdP6Oj.js';
 import '../theme.js';
 
 interface ValidationIssue {

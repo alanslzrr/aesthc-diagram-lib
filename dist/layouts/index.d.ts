@@ -1,4 +1,4 @@
-import { F as FlowchartDiagramSpec, D as DiagramLayout, p as SequenceDiagramSpec, q as StateMachineDiagramSpec, r as ErDiagramSpec, T as TimelineDiagramSpec, s as SwimlaneDiagramSpec, g as DiagramSpec, b as LegacyBandSpec } from '../layout-I4Uf0dRt.js';
+import { F as FlowchartDiagramSpec, d as DiagramLayout, p as SequenceDiagramSpec, q as StateMachineDiagramSpec, r as ErDiagramSpec, T as TimelineDiagramSpec, s as SwimlaneDiagramSpec, D as DiagramSpec, c as LegacyBandSpec } from '../layout-CnJdP6Oj.js';
 export { CanvasMetrics, PlacedBand, canvasMetrics, layoutBand } from './band.js';
 import '../theme.js';
 

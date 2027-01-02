@@ -1,4 +1,4 @@
-import { E as EditorStore, L as Locale, R as ResolveRendererRegistry, a as EditorSnapshot, S as StoreOptions } from '../layout-I4Uf0dRt.js';
+import { E as EditorStore, L as Locale, R as ResolveRendererRegistry, b as EditorSnapshot, S as StoreOptions } from '../layout-CnJdP6Oj.js';
 import * as react from 'react';
 import { ReactNode } from 'react';
 import '../theme.js';

@@ -1,4 +1,4 @@
-import { i as DiagramDocument, k as ResolvedScene } from '../layout-I4Uf0dRt.js';
+import { j as DiagramDocument, l as ResolvedScene } from '../layout-CnJdP6Oj.js';
 import '../theme.js';
 
 /** Only this encoder writes authored strings into SVG/XML. */

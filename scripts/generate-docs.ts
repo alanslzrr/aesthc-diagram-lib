@@ -4,6 +4,7 @@ import { DEFAULT_LIGHT, DEFAULT_DARK } from '../site/src/lib/palette'
 import { generatedApi } from './docs/exports'
 import { minimalSpecs } from '../examples/specs'
 import {
+  diagramColorsCss,
   hostThemeCss,
   themeCss,
   themeSnippet,
@@ -99,6 +100,7 @@ output(
 // One contract feeds the live host stylesheet, the Theme Studio copy action,
 // the documented snippet and the tarball-consumer fixture.
 output('site/src/theme-tokens.css', hostThemeCss())
+output('src/diagram/colors.css', diagramColorsCss(DEFAULT_LIGHT, DEFAULT_DARK))
 output('tests/fixtures/package-consumer/theme-copy.css', themeCss(DEFAULT_LIGHT, DEFAULT_DARK))
 inject(
   'docs/guides/theming.md',

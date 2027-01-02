@@ -18,6 +18,26 @@ Canvas/showcase entrypoints preserve their client directives. Server rendering
 alone does not establish that a particular app hydrates correctly: run a production
 build and a hydration/browser smoke test in your supported Next version.
 
+## One component
+
+> Unreleased. `/diagram` is not part of the 0.3.x versions on npm.
+
+`Diagram` needs only a spec and the stylesheet:
+
+```tsx
+import { Diagram } from '@aesthc/diagram-lib/diagram'
+import '@aesthc/diagram-lib/styles.css'
+
+export const RequestFlow = () => <Diagram spec={spec} />
+```
+
+It includes the layout, colors, tooltips, highlighting and selection. The entry is
+already a client module, so a Next Server Component can render it with a
+serializable `spec`. `onSelectedNodeChange` is a function and needs your own client
+component. All props are in the [API](../api/index.md#diagram-contract).
+
+Use `DiagramCanvas`, described below, to control the state or the geometry.
+
 ## Controlled interaction
 
 `DiagramCanvas` does not own selection or graph traversal. Supply hover/focus/
