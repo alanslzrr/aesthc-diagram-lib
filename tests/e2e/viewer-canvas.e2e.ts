@@ -51,12 +51,12 @@ function grouped(edgeId: string) {
     extensions: {},
   })
 }
-async function open(page: Page, edgeId = 'link') {
+async function open(page: Page, source = grouped('link')) {
   await page.goto('/viewer.html')
   await page.setInputFiles('input[type="file"]', {
     name: 'fixture.json',
     mimeType: 'application/json',
-    buffer: Buffer.from(grouped(edgeId)),
+    buffer: Buffer.from(source),
   })
   await page.getByRole('heading', { name: 'Canvas fixture', exact: true }).waitFor()
 }
@@ -65,7 +65,7 @@ test('a relation ID with markup characters stays text when its group collapses',
   page,
 }) => {
   const id = '</text></svg><b data-injected="true">&"\'</b>'
-  await open(page, id)
+  await open(page, grouped(id))
   await page.getByLabel('Collapse group').selectOption({ label: 'Group' })
   const proxy = page.locator('.adl-viewer-proxy')
   await expect(proxy).toHaveCount(1)
@@ -133,7 +133,7 @@ test('a collapsed relation is labelled inside its group, clear of the outside ca
     ).toBe(true)
     return { line: await box(proxy.locator('line')), outside }
   }
-  await open(page, 'a-longer-relation-id')
+  await open(page, grouped('a-longer-relation-id'))
   await page.getByLabel('Collapse group').selectOption({ label: 'Group' })
   const { line, outside } = await check('a-longer-relation-id', 'b', 'GROUP')
   // The line ends at the card, level with it.
@@ -188,6 +188,45 @@ test('dragging moves the drawn elements instead of drawing them again', async ({
   expect(await stage.evaluate((element) => element.style.transform)).not.toBe(before)
   for (const drawing of drawings)
     await expect(page.locator(`${drawing} > svg`)).toHaveAttribute('data-original', 'true')
+})
+
+test('a collapsed group draws each outside relation once, with its label', async ({ page }) => {
+  const source = JSON.parse(grouped('first'))
+  source.spec.edges = [
+    { id: 'first', from: 'a', to: 'b', label: 'HTTPS' },
+    { id: 'second', from: 'b', to: 'a', label: 'Reply' },
+  ]
+  await open(page, JSON.stringify(source))
+  const original = page.locator('.adl-viewer-stage [data-edge-id]')
+  await expect(original).toHaveCount(2)
+  await page.getByLabel('Collapse group').selectOption({ label: 'Group' })
+  await expect(original).toHaveCount(0)
+  await expect(page.locator('.adl-viewer-stage [data-edge-label]')).toHaveCount(0)
+  const [first, second] = ['first', 'second'].map((id) =>
+    page.locator(`.adl-viewer-proxy[data-proxy-edge-id="${id}"]`),
+  )
+  await expect(first.locator('text')).toHaveText('HTTPS')
+  await expect(second.locator('text')).toHaveText('Reply')
+  const [upper, lower] = [
+    (await first.locator('rect').boundingBox())!,
+    (await second.locator('rect').boundingBox())!,
+  ]
+  const apart = Math.abs(upper.y - lower.y)
+  expect(apart).toBeGreaterThan(upper.height)
+})
+
+test('the minimap shows the whole diagram', async ({ page }) => {
+  await open(page)
+  const frame = (await page.locator('.adl-viewer-minimap').boundingBox())!
+  for (const id of ['a', 'b']) {
+    const card = (await page
+      .locator(`.adl-viewer-minimap [data-node-id="${id}"] [data-node-surface]`)
+      .boundingBox())!
+    expect(card.x).toBeGreaterThanOrEqual(frame.x)
+    expect(card.x + card.width).toBeLessThanOrEqual(frame.x + frame.width)
+    expect(card.y).toBeGreaterThanOrEqual(frame.y)
+    expect(card.y + card.height).toBeLessThanOrEqual(frame.y + frame.height)
+  }
 })
 
 /** Counts the pixels that differ between two versions of the drawn diagram. */
