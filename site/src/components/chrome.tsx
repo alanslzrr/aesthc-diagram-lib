@@ -6,9 +6,10 @@ import { InstallCommand } from './InstallCommand'
 // Page chrome: fixed top bar, hero, quick start and footer.
 
 import { MESSAGES } from '../lib/messages'
-import { PACKAGE_VERSION } from '../generated/quick-start'
+import { PACKAGE_VERSION, QUICK_START } from '../generated/quick-start'
 import type { Locale, SectionEntry } from '../content'
-import { FEATURES, GITHUB_URL, QUICK_START, SECTIONS, STRINGS } from '../content'
+import { GITHUB_URL, SECTIONS, STRINGS } from '../content'
+import { FEATURES } from '../landing-content'
 import { CopyButton, ControlButton, SectionHeader } from './ui'
 
 export function TopBar({ locale, onLocale }: { locale: Locale; onLocale: () => void }) {
